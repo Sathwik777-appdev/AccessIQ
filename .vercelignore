@@ -7,8 +7,11 @@ dist
 .DS_Store
 .env
 .env.*
-server/.env
-client/.env.local
+**/.env
+**/.env.*
+*.db
+/server/data/
+/data/
 /docs/
 /.github/
 /Dockerfile

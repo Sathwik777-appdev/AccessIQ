@@ -143,7 +143,7 @@ app.use(errorHandler);
 async function verifyDatabase() {
   try {
     const count = await prisma.scanTarget.count();
-    console.log(`📊 Connected to SQLite database. Verified ${count} scan targets loaded.`);
+    console.log(`📊 Connected to the database. Verified ${count} scan targets loaded.`);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn(`⚠️ Database schema check failed (${msg}). Running automatic schema push...`);
