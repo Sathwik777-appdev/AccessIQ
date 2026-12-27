@@ -5,7 +5,9 @@ dist/
 .env.local
 *.db
 *.db-journal
-data/
+# Local SQLite data folders only (a bare "data/" also hid source folders such as client/src/workspace/data)
+/data/
+/server/data/
 .vite/
 .turbo/
 coverage/
