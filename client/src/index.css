@@ -277,7 +277,11 @@
   .glass-hover {
     @apply transition-[background-color,border-color,transform,box-shadow] duration-300 ease-editorial hover:-translate-y-0.5 hover:border-signal/30;
   }
+  /* Accent words: plain blue on white, a gradient only on navy */
   .text-gradient {
+    color: rgb(var(--signal));
+  }
+  .theme-navy .text-gradient {
     @apply bg-gradient-to-r from-aqua via-signal to-violet bg-clip-text text-transparent;
   }
   .chip {
@@ -340,6 +344,9 @@
   .panel {
     @apply rounded-2xl border border-veil/[0.08] bg-paper-2;
     box-shadow: 0 1px 2px rgb(10 22 52 / 0.04), 0 12px 32px -20px rgb(22 52 140 / 0.18);
+  }
+  .panel-hover {
+    @apply transition-[border-color,transform,box-shadow] duration-300 ease-editorial hover:-translate-y-0.5 hover:border-signal/30;
   }
 }
 

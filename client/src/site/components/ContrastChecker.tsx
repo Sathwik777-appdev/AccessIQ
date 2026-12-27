@@ -58,7 +58,7 @@ export const ContrastChecker: React.FC = () => {
   const ratio = contrastRatio(foreground, background);
 
   return (
-    <div className="glass-strong grid overflow-hidden lg:grid-cols-2">
+    <div className="panel grid overflow-hidden lg:grid-cols-2">
       <div className="space-y-8 p-6 sm:p-10">
         <ColorField label="Text colour" value={foreground} onChange={setForeground} />
         <button

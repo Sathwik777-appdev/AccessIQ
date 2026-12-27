@@ -13,8 +13,7 @@ export const ReportPreview: React.FC = () => {
   const max = 7;
   return (
     <div className="relative" aria-hidden="true">
-      <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-aqua/25 via-[#5B9BFF]/10 to-violet/25 blur-3xl" />
-      <div className="glass-strong p-6 sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-sev-critical/80" />
@@ -47,12 +46,12 @@ export const ReportPreview: React.FC = () => {
             <span className="h-2 w-2 rounded-full bg-sev-critical" /> Images must have alternative text
           </div>
           <p className="mt-2 font-mono text-[12px] text-ink-3">WCAG 1.1.1 · 12 elements</p>
-          <code className="mt-3 block truncate rounded-lg bg-veil/[0.05] px-3 py-2 font-mono text-[12px] text-aqua">
+          <code className="mt-3 block truncate rounded-lg bg-paper px-3 py-2 font-mono text-[12px] text-aqua">
             &lt;img src="hero.jpg" <span className="text-verdict-pass">alt="Team reviewing a report"</span>&gt;
           </code>
         </div>
       </div>
-      <div className="glass absolute -bottom-6 -left-4 hidden items-center gap-3 px-4 py-3 sm:flex">
+      <div className="panel absolute -bottom-6 -left-4 hidden items-center gap-3 px-4 py-3 sm:flex">
         <FileDown size={18} className="text-aqua" />
         <span className="text-sm font-medium text-ink">audit-report.pdf</span>
       </div>

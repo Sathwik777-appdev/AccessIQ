@@ -91,7 +91,7 @@ export const ScanResults: React.FC = () => {
         <h1 id="scan-title" className="mt-8 max-w-4xl font-display text-display-l font-extrabold text-ink">
           Scan a website for <span className="text-gradient">accessibility issues.</span>
         </h1>
-        <div className="glass mt-12 max-w-3xl p-4 sm:p-5">
+        <div className="panel mt-12 max-w-3xl p-4 sm:p-5">
           <ScanForm autoFocus initialUrl={rawUrl} />
           {parsed && 'error' in parsed && (
             <p role="alert" className="mt-3 text-sm font-medium text-verdict-fail">
@@ -131,7 +131,7 @@ export const ScanResults: React.FC = () => {
       </div>
 
       {authLoading && (
-        <div className="glass flex items-center gap-3 p-8 text-ink-2" role="status">
+        <div className="panel flex items-center gap-3 p-8 text-ink-2" role="status">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Checking your session…
         </div>
       )}
@@ -139,7 +139,7 @@ export const ScanResults: React.FC = () => {
       {/* Signed out */}
       {!authLoading && !user && (
         <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <div className="glass-strong p-8 sm:p-12">
+          <div className="panel p-8 sm:p-12">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-veil/[0.06] ring-1 ring-veil/10">
               <Lock size={22} strokeWidth={1.5} className="text-aqua" aria-hidden="true" />
             </span>
@@ -158,7 +158,7 @@ export const ScanResults: React.FC = () => {
               </Link>
             </div>
           </div>
-          <div className="glass p-8">
+          <div className="panel p-8">
             <p className="meta-label">Your report will include</p>
             <ul className="mt-5 space-y-3">
               {['Accessibility score and grade', 'Charts by severity and WCAG principle', 'Every issue with a suggested fix', 'Downloadable PDF and CSV'].map((c) => (
@@ -174,7 +174,7 @@ export const ScanResults: React.FC = () => {
 
       {/* Running */}
       {user && state?.phase === 'running' && (
-        <div className="glass-strong relative overflow-hidden p-8 sm:p-12" role="status" aria-live="polite">
+        <div className="panel relative overflow-hidden p-8 sm:p-12" role="status" aria-live="polite">
           <div className="absolute inset-x-0 top-0 h-px overflow-hidden bg-veil/10" aria-hidden="true">
             <div className="h-px w-1/3 animate-[scan-progress_1.6s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-aqua to-transparent" />
           </div>
@@ -205,7 +205,7 @@ export const ScanResults: React.FC = () => {
 
       {/* Error */}
       {user && state?.phase === 'error' && (
-        <div role="alert" className="glass-strong p-8 sm:p-12">
+        <div role="alert" className="panel p-8 sm:p-12">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-verdict-fail/10 ring-1 ring-verdict-fail/30">
             <AlertTriangle size={22} strokeWidth={1.5} className="text-verdict-fail" aria-hidden="true" />
           </span>

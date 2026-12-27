@@ -89,7 +89,7 @@ export const SiteHeader: React.FC = () => {
   }, [menuOpen]);
 
   const accountLink = user
-    ? { to: '/dashboard', label: 'Open dashboard' }
+    ? { to: '/app', label: 'Open workspace' }
     : { to: '/login', label: 'Sign in' };
 
   return (

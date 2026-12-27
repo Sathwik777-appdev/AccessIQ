@@ -9,7 +9,7 @@ export const NotFound: React.FC = () => {
   return (
     <section aria-labelledby="nf-title" className="site-container flex min-h-[70vh] flex-col justify-center py-section">
       <p className="font-mono text-meta uppercase text-verdict-fail">Error 404</p>
-      <h1 id="nf-title" className="mt-8 max-w-4xl font-display text-display-xl font-extrabold text-ink">
+      <h1 id="nf-title" className="mt-8 max-w-4xl font-display text-display-l font-extrabold text-ink">
         This page doesn’t exist.
       </h1>
       <p className="mt-8 max-w-measure text-lead text-ink-2">

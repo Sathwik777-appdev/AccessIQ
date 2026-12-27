@@ -15,8 +15,7 @@ const AnalyticsPreview: React.FC = () => {
   const pages = [...s.pageSummaries].sort((a, b) => a.score - b.score).slice(0, 4);
   return (
     <div className="relative">
-      <div aria-hidden="true" className="absolute -inset-8 -z-10 rounded-[3rem] bg-gradient-to-br from-signal/15 via-aqua/10 to-violet/15 blur-3xl" />
-      <figure className="glass-strong overflow-hidden" aria-label="Preview of the AccessIQ workspace using sample data">
+      <figure className="panel overflow-hidden" aria-label="Preview of the AccessIQ workspace using sample data">
         <div className="flex items-center justify-between border-b border-veil/[0.07] px-5 py-3">
           <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3">workspace / overview</span>
           <span className="rounded-full border border-violet/25 bg-violet/[0.08] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-violet">Sample data</span>
@@ -70,7 +69,10 @@ const AnalyticsPreview: React.FC = () => {
                   {pages.map((p) => (
                     <li key={p.page.id} className="flex items-center justify-between text-[12px]">
                       <span className="truncate font-mono text-ink-3">{p.page.path}</span>
-                      <span className="font-semibold tabular-nums" style={{ color: `rgb(var(--${scoreToken(p.score)}))` }}>{p.score}</span>
+                      <span className="flex items-center gap-1.5 font-semibold tabular-nums text-ink">
+                        <span className="h-2 w-2 rounded-full" style={{ background: `rgb(var(--${scoreToken(p.score)}))` }} aria-hidden="true" />
+                        {p.score}
+                      </span>
                     </li>
                   ))}
                 </ul>

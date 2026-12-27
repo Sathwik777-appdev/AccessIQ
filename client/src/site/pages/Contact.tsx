@@ -101,7 +101,7 @@ export const Contact: React.FC = () => {
         </div>
 
         <div className="col-span-full lg:col-span-6 lg:col-start-7">
-          <div className="glass-strong p-6 sm:p-10 lg:p-12">
+          <div className="panel p-6 sm:p-10 lg:p-12">
             {status === 'sent' ? (
               <div role="status" className="animate-fade-up">
                 <CheckCircle2 size={36} strokeWidth={1.5} className="text-verdict-pass" aria-hidden="true" />
