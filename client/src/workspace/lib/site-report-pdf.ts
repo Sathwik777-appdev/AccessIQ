@@ -7,6 +7,10 @@ import { SEVERITY_ORDER, SITE_SCORE_METHOD, summariseScan } from '../data/analys
 import { STANDARD_LABEL } from '../data/rules';
 import type { SiteScan } from '../data/types';
 import { executiveSummary, topFixes } from './report-content';
+import { buildFixPrompt } from './ai-fix-prompt';
+
+/** Element rows listed in the PDF; larger scans point to the workspace for the rest. */
+const MAX_ELEMENT_ROWS = 400;
 
 type RGB = [number, number, number];
 const NAVY: RGB = [7, 19, 48];
@@ -94,6 +98,7 @@ export async function buildSiteReport(scan: SiteScan, logo: string | null = null
       head: [head],
       body: body.map((r) => r.map((c) => clean(String(c)))),
       margin: { left: M, right: M, top: 64, bottom: 56 },
+      rowPageBreak: 'avoid',
       styles: { font: 'helvetica', fontSize: 8.5, textColor: INK, cellPadding: 5, lineColor: HAIR, lineWidth: 0.5 },
       headStyles: { fillColor: [241, 244, 250], textColor: MUTED, fontStyle: 'bold', fontSize: 7.5 },
       columnStyles: widths ? Object.fromEntries(Object.entries(widths).map(([k, v]) => [k, { cellWidth: v }])) : undefined,
@@ -115,6 +120,82 @@ export async function buildSiteReport(scan: SiteScan, logo: string | null = null
     { 0: 190 },
   );
   table('Recommended fixes (highest impact first)', ['Issue', 'Severity', 'Pages', 'How to fix'], topFixes(s, 12).map((f) => [f.title, f.severity, f.pages, f.fix]), { 0: 140, 1: 58, 2: 40 });
+
+  // Every failing rule, highest impact first (the order the AI prompt uses too)
+  table(
+    'Issues found',
+    ['#', 'Issue', 'Severity', 'WCAG', 'Elements', 'Pages'],
+    s.groups.map((g, i) => [
+      i + 1,
+      `${g.rule.title} (${g.rule.id})`,
+      SEVERITY_META[g.rule.severity].label,
+      g.rule.wcag.length ? g.rule.wcag.map((w) => `${w.criterion} (${w.level})`).join(', ') : 'Best practice',
+      g.findings.length,
+      g.pageIds.length,
+    ]),
+    { 0: 22, 1: 190, 2: 58, 4: 52, 5: 40 },
+  );
+
+  // Where each issue is: page, CSS selector and the start of the element's HTML
+  const pagePath = new Map(scan.pages.map((p) => [p.id, p.path]));
+  const rows = s.groups.flatMap((g, i) =>
+    g.findings.map((f) => [i + 1, pagePath.get(f.pageId) ?? '', f.selector, f.html.replace(/\s+/g, ' ').slice(0, 160)]),
+  );
+  table('Affected elements', ['#', 'Page', 'Selector', 'HTML'], rows.slice(0, MAX_ELEMENT_ROWS), { 0: 22, 1: 110, 2: 150 });
+  if (rows.length > MAX_ELEMENT_ROWS) {
+    doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...MUTED).text(
+      clean(`Showing the first ${MAX_ELEMENT_ROWS} of ${rows.length} elements. The Issues page in the AccessIQ workspace lists them all.`),
+      M,
+      y - 14,
+    );
+  }
+
+  // Fix with AI: a ready-to-paste prompt on its own pages
+  doc.addPage();
+  y = 78;
+  doc.setFillColor(...BLUE).rect(M, y - 22, 34, 3, 'F');
+  doc.setFont('helvetica', 'bold').setFontSize(20).setTextColor(...INK).text('Fix these issues with AI', M, y + 4);
+  y += 26;
+  doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(40, 52, 80);
+  [
+    '1. Open an AI coding assistant that can see your website\'s code, such as Claude Code, Cursor, GitHub Copilot or ChatGPT.',
+    '2. Copy everything in the box below (or use "Copy AI prompt" on the Reports page of the AccessIQ workspace) and paste it in. Share your code if the assistant can\'t already read it.',
+    '3. Review each change before you accept it, then run a new AccessIQ scan to confirm the issues are gone.',
+  ].forEach((line) => {
+    const lines = doc.splitTextToSize(clean(line), W - 2 * M);
+    doc.text(lines, M, y);
+    y += lines.length * 13 + 4;
+  });
+  y += 10;
+
+  // clean() flattens line breaks, so wrap the prompt one source line at a time; '' keeps blank lines
+  doc.setFont('courier', 'normal').setFontSize(8);
+  const promptLines = buildFixPrompt(scan, s)
+    .split('\n')
+    .flatMap((line) => {
+      if (!line.trim()) return [''];
+      // keep list indentation on wrapped lines
+      const indent = line.match(/^\s*/)?.[0] ?? '';
+      const wrapped = doc.splitTextToSize(clean(line.trim()), W - 2 * M - 34 - doc.getTextWidth(indent)) as string[];
+      return wrapped.map((w, i) => (i === 0 ? indent : `${indent}  `) + w);
+    });
+  const LH = 10.5;
+  let boxTop = y;
+  const closeBox = (bottom: number) => {
+    doc.setDrawColor(...HAIR).setLineWidth(0.8).roundedRect(M, boxTop, W - 2 * M, bottom - boxTop, 5, 5, 'S');
+  };
+  y += 16;
+  for (const line of promptLines) {
+    if (y > H - 64 && line) {
+      closeBox(y - LH + 8);
+      doc.addPage();
+      boxTop = 62;
+      y = boxTop + 16;
+    }
+    doc.setFont('courier', /^#{2,3} /.test(line) ? 'bold' : 'normal').setFontSize(8).setTextColor(...INK).text(line, M + 12, y);
+    y += LH;
+  }
+  closeBox(y - LH + 10);
 
   // Running header/footer
   const pages = doc.getNumberOfPages();
