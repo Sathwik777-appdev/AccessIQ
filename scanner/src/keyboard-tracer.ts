@@ -1,24 +1,34 @@
-import { Browser, Page, chromium } from 'playwright';
+import { Browser, BrowserContext, Page, chromium } from 'playwright';
 import { FocusStep, KeyboardAuditReport } from '@accessiq/types';
+import { assertPublicUrl, assertSafeNavigation, installNetworkGuard } from './url-safety';
+
+const MAX_STEPS_HARD_LIMIT = 100;
 
 export async function traceKeyboardFocus(
   url: string,
   options: { maxSteps?: number; timeout?: number; browser?: Browser } = {}
 ): Promise<KeyboardAuditReport> {
-  const maxSteps = options.maxSteps || 30;
+  const maxSteps = Math.max(1, Math.min(Math.floor(options.maxSteps || 30), MAX_STEPS_HARD_LIMIT));
   const timeout = options.timeout || 25000;
+
+  await assertPublicUrl(url);
+
   let ownBrowser: Browser | null = null;
+  let context: BrowserContext | null = null;
   const browser = options.browser || (ownBrowser = await chromium.launch({ headless: true }));
 
   try {
-    const context = await browser.newContext({
+    context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AccessIQ-KeyboardAuditor/1.0',
+      serviceWorkers: 'block',
     });
+    await installNetworkGuard(context);
 
     const page: Page = await context.newPage();
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
-    await page.waitForLoadState('networkidle').catch(() => {});
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+    await assertSafeNavigation(page, response);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 
     // Collect interactive elements count
     const interactiveCount = await page.evaluate(() => {
@@ -51,7 +61,16 @@ export async function traceKeyboardFocus(
           (style.borderWidth !== '0px' && style.borderStyle !== 'none')
         );
 
-        // Build a unique CSS selector path
+        // Stable per-element identity so distinct elements that share a
+        // selector (e.g. many "a.nav-link") are not mistaken for a trap
+        const htmlEl = el as HTMLElement;
+        if (!htmlEl.dataset.aiqFocusId) {
+          const w = window as unknown as { __aiqFocusSeq?: number };
+          w.__aiqFocusSeq = (w.__aiqFocusSeq || 0) + 1;
+          htmlEl.dataset.aiqFocusId = String(w.__aiqFocusSeq);
+        }
+
+        // Build a readable CSS selector path
         let selector = el.tagName.toLowerCase();
         if (el.id) {
           selector += `#${el.id}`;
@@ -67,6 +86,7 @@ export async function traceKeyboardFocus(
           '';
 
         return {
+          focusId: htmlEl.dataset.aiqFocusId,
           selector,
           tagName: el.tagName.toLowerCase(),
           role: el.getAttribute('role') || el.tagName.toLowerCase(),
@@ -88,11 +108,14 @@ export async function traceKeyboardFocus(
       }
 
       // Track occurrences to detect keyboard traps
-      const count = (seenElements.get(activeInfo.selector) || 0) + 1;
-      seenElements.set(activeInfo.selector, count);
+      const count = (seenElements.get(activeInfo.focusId) || 0) + 1;
+      seenElements.set(activeInfo.focusId, count);
 
+      // A trap means focus keeps cycling through a small set of elements
+      // without ever reaching the rest of the page. Normal pages wrap around
+      // once all focusable elements have been visited, which is not a trap.
       let isTrap = false;
-      if (count >= 3 && focusSteps.length > 3) {
+      if (count >= 3 && focusSteps.length > 3 && seenElements.size < interactiveCount) {
         isTrap = true;
         trapDetected = true;
       }
@@ -150,8 +173,9 @@ export async function traceKeyboardFocus(
         : 'All tested elements provide keyboard navigation with perceptible focus indicators.',
     };
   } finally {
+    if (context) await context.close().catch(() => {});
     if (ownBrowser) {
-      await ownBrowser.close();
+      await ownBrowser.close().catch(() => {});
     }
   }
 }

@@ -6,14 +6,14 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
 # Copy package manifests
-COPY package.json tsconfig.base.json ./
+COPY package*.json tsconfig*.json ./
 COPY types/package.json ./types/
 COPY scanner/package.json ./scanner/
 COPY server/package.json ./server/
 COPY client/package.json ./client/
 
 # Install dependencies
-RUN npm install
+RUN npm ci
 
 # Copy source code
 COPY types ./types
@@ -33,21 +33,24 @@ RUN apt-get update && apt-get install -y openssl curl && rm -rf /var/lib/apt/lis
 
 # Install Playwright dependencies and Chromium
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN npx -y playwright install --with-deps chromium
+RUN npx -y playwright install --with-deps chromium && chmod -R a+rX /ms-playwright
 
 COPY package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/types/dist ./types/dist
 COPY --from=builder /app/types/package.json ./types/package.json
 COPY --from=builder /app/scanner/dist ./scanner/dist
+COPY --from=builder /app/scanner/data ./scanner/data
 COPY --from=builder /app/scanner/package.json ./scanner/package.json
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/server/package.json ./server/package.json
 COPY --from=builder /app/server/prisma ./server/prisma
+
+RUN mkdir -p /app/data && chown -R node:node /app/data
 
 EXPOSE 3001
 
 # Run as non-root user for security
 USER node
 
-CMD ["node", "server/dist/index.js"]
+CMD ["sh", "-c", "npx prisma db push --schema=./server/prisma/schema.prisma --accept-data-loss && node server/dist/index.js"]

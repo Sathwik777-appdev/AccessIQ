@@ -1,8 +1,11 @@
-import { chromium, Browser, Page } from 'playwright';
+import { chromium, Browser, BrowserContext, Page } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { ScanResult, Violation, WcagVersion, ConformanceTarget } from '@accessiq/types';
 import { mapAxeViolation, getWcagTagsForTarget } from './rule-mapper';
+import { assertPublicUrl, assertSafeNavigation, installNetworkGuard } from './url-safety';
+
+type AxeViolationInput = Parameters<typeof mapAxeViolation>[0];
 
 export interface ScanOptions {
   wcagVersion?: WcagVersion;
@@ -10,45 +13,15 @@ export interface ScanOptions {
   timeout?: number;
   waitForSelector?: string;
   browser?: Browser;
+  /** Permit file:// URLs. Only set this for trusted, server-controlled targets (e.g. demo pages). */
+  allowFileUrls?: boolean;
+  /** Browser viewport; defaults to 1280×720. */
+  viewport?: { width: number; height: number };
+  /** Run axe best-practice rules as well as WCAG rules (default true). */
+  includeBestPractices?: boolean;
 }
 
-export function validateScanUrl(url: string): void {
-  const parsedUrl = new URL(url);
-  const protocol = parsedUrl.protocol;
-  const hostname = parsedUrl.hostname;
-
-  if (protocol === 'file:') {
-    if (process.env.ALLOW_FILE_URLS !== 'true') {
-      throw new Error('file:// URLs are not allowed');
-    }
-    return;
-  }
-
-  if (protocol !== 'http:' && protocol !== 'https:') {
-    throw new Error('Only http and https protocols are allowed');
-  }
-
-  if (
-    hostname === 'localhost' ||
-    hostname === '::1' ||
-    hostname === '0.0.0.0' ||
-    /^127\.\d+\.\d+\.\d+$/.test(hostname)
-  ) {
-    throw new Error('Localhost and loopback addresses are not allowed');
-  }
-
-  if (
-    /^10\.\d+\.\d+\.\d+$/.test(hostname) ||
-    /^192\.168\.\d+\.\d+$/.test(hostname) ||
-    /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(hostname)
-  ) {
-    throw new Error('Private IP ranges are not allowed');
-  }
-
-  if (/^169\.254\.\d+\.\d+$/.test(hostname)) {
-    throw new Error('Link-local addresses are not allowed');
-  }
-}
+const AXE_TIMEOUT_MS = 60000;
 
 /**
  * Scans a URL for accessibility violations using Playwright + axe-core.
@@ -65,38 +38,44 @@ export async function scanUrl(url: string, options: ScanOptions = {}): Promise<S
     conformanceTarget = 'AA',
     timeout = 30000,
     browser: providedBrowser,
+    allowFileUrls = false,
+    viewport = { width: 1280, height: 720 },
+    includeBestPractices = true,
   } = options;
 
-  const scanId = uuidv4();
+  const scanId = randomUUID();
   const startTime = Date.now();
   let browser: Browser | null = providedBrowser || null;
+  let context: BrowserContext | null = null;
+  let axeTimer: NodeJS.Timeout | undefined;
 
   try {
-    validateScanUrl(url);
+    await assertPublicUrl(url, { allowFileUrls });
 
     if (!browser) {
-      // Launch headless Chromium
-      browser = await chromium.launch({
-        headless: true,
-      });
+      browser = await chromium.launch({ headless: true });
     }
 
-    const context = await browser.newContext({
-      viewport: { width: 1280, height: 720 },
-      userAgent:
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 AccessIQ-Scanner/1.0',
+    context = await browser.newContext({
+      viewport,
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 AccessIQ-Scanner/1.0',
+      serviceWorkers: 'block',
     });
+    await installNetworkGuard(context, { allowFileUrls });
 
     const page: Page = await context.newPage();
 
     // Navigate to the URL with timeout
     try {
-      await page.goto(url, {
-        waitUntil: 'domcontentloaded',
-        timeout,
-      });
-    } catch (e: any) {
-      if (e.message.includes('ERR_NAME_NOT_RESOLVED') || e.message.includes('ERR_CONNECTION_REFUSED') || e.message.includes('ERR_CONNECTION_TIMED_OUT')) {
+      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+      await assertSafeNavigation(page, response, { allowFileUrls });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : String(e);
+      if (
+        message.includes('ERR_NAME_NOT_RESOLVED') ||
+        message.includes('ERR_CONNECTION_REFUSED') ||
+        message.includes('ERR_CONNECTION_TIMED_OUT')
+      ) {
         throw new Error('Website not found! Enter a valid Website');
       }
       throw e;
@@ -108,25 +87,31 @@ export async function scanUrl(url: string, options: ScanOptions = {}): Promise<S
     }
 
     // Small delay for any late-loading JS
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 
     // Get WCAG tags based on version and conformance target
-    const wcagTags = getWcagTagsForTarget(wcagVersion, conformanceTarget);
+    const wcagTags = getWcagTagsForTarget(wcagVersion, conformanceTarget).filter(
+      (t) => includeBestPractices || t !== 'best-practice',
+    );
 
-    // Run axe-core accessibility analysis
+    // Run axe-core accessibility analysis (timer is cleared so it can't keep the process alive)
     const axeResults = await Promise.race([
-      new AxeBuilder({ page })
-        .withTags(wcagTags)
-        .analyze(),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Axe-core analysis timed out')), 60000)
-      ),
+      new AxeBuilder({ page }).withTags(wcagTags).analyze(),
+      new Promise<never>((_, reject) => {
+        axeTimer = setTimeout(() => reject(new Error('Axe-core analysis timed out')), AXE_TIMEOUT_MS);
+      }),
     ]);
 
     // Map axe-core violations to our schema
     const violations: Violation[] = axeResults.violations.flatMap((axeViolation) =>
-      mapAxeViolation(axeViolation as any, scanId),
+      mapAxeViolation(axeViolation as unknown as AxeViolationInput, scanId),
     );
+
+    const elementsTested = [axeResults.passes, axeResults.violations, axeResults.incomplete].reduce(
+      (sum, group) => sum + group.reduce((n, r) => n + r.nodes.length, 0),
+      0,
+    );
+    const pageTitle = await page.title().catch(() => '');
 
     // Calculate severity breakdown
     const violationsBySeverity = {
@@ -136,9 +121,7 @@ export async function scanUrl(url: string, options: ScanOptions = {}): Promise<S
       minor: violations.filter((v) => v.severity === 'minor').length,
     };
 
-    const scanDurationMs = Date.now() - startTime;
-
-    const result: ScanResult = {
+    return {
       id: scanId,
       scanTargetId: '', // Set by the caller
       timestamp: new Date().toISOString(),
@@ -150,13 +133,12 @@ export async function scanUrl(url: string, options: ScanOptions = {}): Promise<S
       violationsBySeverity,
       violations,
       lighthouseScore: null,
-      scanDurationMs,
+      scanDurationMs: Date.now() - startTime,
       error: null,
+      pageTitle,
+      elementsTested,
     };
-
-    return result;
   } catch (error) {
-    const scanDurationMs = Date.now() - startTime;
     const errorMessage = error instanceof Error ? error.message : String(error);
 
     // Return a partial result with error flag rather than crashing
@@ -172,12 +154,14 @@ export async function scanUrl(url: string, options: ScanOptions = {}): Promise<S
       violationsBySeverity: { critical: 0, serious: 0, moderate: 0, minor: 0 },
       violations: [],
       lighthouseScore: null,
-      scanDurationMs,
+      scanDurationMs: Date.now() - startTime,
       error: `Scan failed: ${errorMessage}`,
     };
   } finally {
+    if (axeTimer) clearTimeout(axeTimer);
+    if (context) await context.close().catch(() => {});
     if (browser && !providedBrowser) {
-      await browser.close();
+      await browser.close().catch(() => {});
     }
   }
 }

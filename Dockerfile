@@ -9,6 +9,7 @@ COPY package*.json ./
 COPY types/package*.json ./types/
 COPY scanner/package*.json ./scanner/
 COPY server/package*.json ./server/
+COPY client/package*.json ./client/
 COPY tsconfig*.json ./
 
 # Install monorepo dependencies

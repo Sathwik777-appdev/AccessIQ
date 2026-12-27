@@ -37,6 +37,7 @@ export const VisionSimulator: React.FC<VisionSimulatorProps> = ({ isOpen, onClos
   const [announcements, setAnnouncements] = useState<string[]>([]);
   const lastAnnouncementRef = useRef<string>('');
   const hudSpeechEnabledRef = useRef<boolean>(hudSpeechEnabled);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
     hudSpeechEnabledRef.current = hudSpeechEnabled;
@@ -46,6 +47,12 @@ export const VisionSimulator: React.FC<VisionSimulatorProps> = ({ isOpen, onClos
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       synthRef.current = window.speechSynthesis;
     }
+    return () => {
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
   }, []);
 
   // Apply visual filter to document body or #main-content
@@ -116,7 +123,9 @@ export const VisionSimulator: React.FC<VisionSimulatorProps> = ({ isOpen, onClos
       }
       
       let state = '';
-      if (el.hasAttribute('disabled') || (el as any).disabled) state += ' disabled';
+      if (el.hasAttribute('disabled') || ('disabled' in el && Boolean((el as HTMLButtonElement).disabled))) {
+        state += ' disabled';
+      }
       if (el.hasAttribute('aria-expanded')) state += ` expanded:${el.getAttribute('aria-expanded')}`;
       if (el.hasAttribute('aria-checked')) state += ` checked:${el.getAttribute('aria-checked')}`;
       if (el.hasAttribute('aria-selected')) state += ` selected:${el.getAttribute('aria-selected')}`;
@@ -135,11 +144,19 @@ export const VisionSimulator: React.FC<VisionSimulatorProps> = ({ isOpen, onClos
         lastAnnouncementRef.current = announcement;
         setAnnouncements(prev => [announcement, ...prev].slice(0, 4));
 
-        // Subtle assistive earcon chime (NVDA / VoiceOver audio cue)
+        // Subtle assistive earcon chime (NVDA / VoiceOver audio cue) using a single reusable AudioContext
         try {
-          const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+          const AudioContextClass =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
           if (AudioContextClass) {
-            const ctx = new AudioContextClass();
+            if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+              audioCtxRef.current = new AudioContextClass();
+            }
+            const ctx = audioCtxRef.current;
+            if (ctx.state === 'suspended') {
+              void ctx.resume().catch(() => {});
+            }
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             const isInteractive = ['button', 'a', 'input', 'select', 'textarea'].includes(role.toLowerCase());

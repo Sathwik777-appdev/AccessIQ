@@ -1242,78 +1242,91 @@ export const ComplianceGlobe3D: React.FC<ComplianceGlobe3DProps> = ({
   }, []);
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl glass-card p-6 ${className}`}>
-      {/* Space ambient lighting effects */}
-      <div className="absolute -top-24 -left-24 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div
+      className={`relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#070d1f] via-[#0c1631] to-[#091226] border border-slate-800/90 shadow-2xl shadow-slate-950/20 p-6 sm:p-8 lg:p-10 text-white ${className}`}
+    >
+      {/* Subtle Space Grid & Atmospheric Lighting */}
+      <div aria-hidden="true" className="absolute inset-0 bg-hero-grid opacity-40 pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="absolute -top-28 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute top-1/2 right-[12%] -translate-y-1/2 w-[420px] h-[420px] bg-sky-500/15 rounded-full blur-3xl pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute -bottom-28 right-10 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"
+      />
 
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Left: Narrative & Status */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100/80 border border-emerald-300 text-emerald-800 text-xs font-semibold backdrop-blur-md">
+        <div className="lg:col-span-5 space-y-5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-emerald-300 text-xs font-semibold backdrop-blur-md">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
             </span>
-            Planet-Scale Compliance Telemetry
+            Latest Problems Need Latest Solutions
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold text-white tracking-tight leading-[1.12]">
             Protecting Digital Access for{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-300">
               Every Citizen
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Continuous automated monitoring across national public portals, municipal
-            gateways, and grassroots Gram Panchayats — ensuring zero barriers for screen
+          <p className="text-sm sm:text-[15px] text-slate-300/90 leading-relaxed max-w-lg">
+            Teams blindly prompt and ship apps with AI—often leaving accessibility behind. AccessIQ
+            continuously audits modern web apps and public portals to eliminate barriers for screen
             readers, keyboard-only users, and assistive technologies.
           </p>
 
-          {/* Glass Stats */}
-          <div className="grid grid-cols-3 gap-3 pt-2">
-            <div className="group p-3 rounded-xl bg-white/60 border border-white/80 shadow-sm backdrop-blur-md hover:bg-white/80 hover:shadow-md transition-all duration-300">
-              <div className="text-xs text-slate-500 font-medium">Monitored Portals</div>
-              <div className="text-2xl font-black text-slate-900">{monitoredCount}</div>
-              <div className="mt-1 h-0.5 w-full rounded bg-gradient-to-r from-blue-500 to-indigo-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+          {/* Telemetry Snapshot Strip */}
+          <div className="grid grid-cols-3 gap-2.5 pt-1">
+            <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md hover:bg-white/[0.07] transition-colors">
+              <div className="text-[11px] text-slate-400 font-medium">Monitored</div>
+              <div className="text-2xl font-extrabold text-white tabular-nums mt-0.5">{monitoredCount}</div>
+              <div className="text-[10px] text-sky-300/80 font-medium mt-0.5">Public portals</div>
             </div>
-            <div className="group p-3 rounded-xl bg-white/60 border border-white/80 shadow-sm backdrop-blur-md hover:bg-white/80 hover:shadow-md transition-all duration-300">
-              <div className="text-xs text-slate-500 font-medium">National Pass Rate</div>
-              <div className="text-2xl font-black text-emerald-600">{averagePassRate}%</div>
-              <div className="mt-1 h-0.5 w-full rounded bg-gradient-to-r from-emerald-500 to-teal-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+            <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md hover:bg-white/[0.07] transition-colors">
+              <div className="text-[11px] text-slate-400 font-medium">Pass Rate</div>
+              <div className="text-2xl font-extrabold text-emerald-400 tabular-nums mt-0.5">{averagePassRate}%</div>
+              <div className="text-[10px] text-emerald-300/80 font-medium mt-0.5">WCAG 2.2 AA</div>
             </div>
-            <div className="group p-3 rounded-xl bg-white/60 border border-white/80 shadow-sm backdrop-blur-md hover:bg-white/80 hover:shadow-md transition-all duration-300">
-              <div className="text-xs text-slate-500 font-medium">Active Audits</div>
-              <div className="text-2xl font-black text-primary-600">{activeAuditsCount}</div>
-              <div className="mt-1 h-0.5 w-full rounded bg-gradient-to-r from-primary-500 to-blue-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+            <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md hover:bg-white/[0.07] transition-colors">
+              <div className="text-[11px] text-slate-400 font-medium">Active Audits</div>
+              <div className="text-2xl font-extrabold text-sky-300 tabular-nums mt-0.5">{activeAuditsCount}</div>
+              <div className="text-[10px] text-slate-400 font-medium mt-0.5">Verified live</div>
             </div>
           </div>
 
           {/* Dynamic Detection State Feedback Banner */}
           {isPanchayatZoomActive ? (
-            <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-300/80 text-amber-900 shadow-sm space-y-2 animate-in fade-in duration-200">
+            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-amber-100 space-y-2.5 backdrop-blur-md">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-bold text-xs text-amber-900">
-                  <Sparkles size={14} className="text-amber-600 animate-spin" />
+                <span className="flex items-center gap-1.5 font-bold text-xs text-amber-200">
+                  <Sparkles size={14} className="text-amber-400 animate-spin" />
                   Local Government Grid Active
                 </span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-800">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
                   {detectedCount} Shining Beacons
                 </span>
               </div>
-              <p className="text-[11px] text-amber-800 leading-tight">
-                Zoomed into Indian Subcontinent. Gram Panchayats (amber shine) and Municipal Offices (cyan shine) are live.
+              <p className="text-[11px] text-amber-100/80 leading-relaxed">
+                Zoomed into Indian Subcontinent. Gram Panchayats (amber) and Municipal Offices (cyan) are live.
               </p>
               {/* Filter Tabs */}
-              <div className="flex items-center gap-1.5 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <button
                   type="button"
                   onClick={() => setActiveFilter('all')}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
                     activeFilter === 'all'
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'bg-white/80 text-amber-800 hover:bg-amber-100'
+                      ? 'bg-amber-500 text-slate-950 shadow-sm'
+                      : 'bg-white/10 text-amber-100 hover:bg-white/15'
                   }`}
                 >
                   All ({REAL_LOCAL_GOV_NODES.length})
@@ -1321,10 +1334,10 @@ export const ComplianceGlobe3D: React.FC<ComplianceGlobe3DProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveFilter('panchayat')}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-colors flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors flex items-center gap-1 ${
                     activeFilter === 'panchayat'
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'bg-white/80 text-amber-800 hover:bg-amber-100'
+                      ? 'bg-amber-500 text-slate-950 shadow-sm'
+                      : 'bg-white/10 text-amber-100 hover:bg-white/15'
                   }`}
                 >
                   <Trees size={10} />
@@ -1334,10 +1347,10 @@ export const ComplianceGlobe3D: React.FC<ComplianceGlobe3DProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveFilter('municipal')}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-colors flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors flex items-center gap-1 ${
                     activeFilter === 'municipal'
-                      ? 'bg-sky-600 text-white shadow-sm'
-                      : 'bg-white/80 text-sky-800 hover:bg-sky-100'
+                      ? 'bg-sky-400 text-slate-950 shadow-sm'
+                      : 'bg-white/10 text-sky-100 hover:bg-white/15'
                   }`}
                 >
                   <Building2 size={10} />
@@ -1347,39 +1360,39 @@ export const ComplianceGlobe3D: React.FC<ComplianceGlobe3DProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-transparent border border-amber-500/20 text-xs text-slate-700">
-              <span className="flex items-center gap-1.5">
-                <Sparkles size={14} className="text-amber-600 flex-shrink-0" />
-                <span className="font-medium text-slate-800">42+ Indian Govt Portals & Local Offices</span>
-              </span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-white/[0.05] border border-white/10 backdrop-blur-md">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center flex-shrink-0">
+                  <Sparkles size={14} className="text-amber-300" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate">42+ Indian Govt Portals & Local Offices</div>
+                  <div className="text-[11px] text-slate-400 truncate">Ministries, Railways, Panchayats & ULBs</div>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsIndiaModalOpen(true)}
-                className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-[11px] shadow-md transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-semibold text-xs shadow-lg shadow-sky-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0"
               >
-                <Maximize2 size={12} />
-                Explore India Telemetry
+                <Maximize2 size={13} />
+                <span>Explore India Telemetry</span>
               </button>
             </div>
           )}
-
-          <p className="text-xs text-slate-500 flex items-center gap-1.5 pt-0.5">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary-600"></span>
-            Drag to rotate • Scroll wheel or +/- to zoom in • Hover over pins for citizen service audits
-          </p>
         </div>
 
         {/* Right: Three.js Canvas & Interactive Controls */}
-        <div className="lg:col-span-7 relative flex items-center justify-center min-h-[360px] sm:min-h-[440px] cursor-grab active:cursor-grabbing">
-          <div ref={mountRef} className="w-full h-[380px] sm:h-[460px]" />
+        <div className="lg:col-span-7 relative flex flex-col items-center justify-center min-h-[360px] sm:min-h-[440px] cursor-grab active:cursor-grabbing">
+          <div ref={mountRef} className="w-full h-[360px] sm:h-[430px]" />
 
           {/* Floating Control Strip */}
-          <div className="absolute top-3 right-4 flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/70 backdrop-blur-xl border border-white/10 shadow-lg text-white z-20">
+          <div className="absolute top-1 right-1 flex items-center gap-1 p-1 rounded-xl bg-slate-900/80 backdrop-blur-xl border border-white/15 shadow-lg text-white z-20">
             <button
               type="button"
               onClick={() => setIsAutoRotating(!isAutoRotating)}
               className={`p-1.5 rounded-lg transition-colors ${
-                isAutoRotating ? 'bg-primary-600 text-white' : 'text-slate-300 hover:text-white hover:bg-white/10'
+                isAutoRotating ? 'bg-sky-500 text-white' : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
               title={isAutoRotating ? 'Pause auto-rotation' : 'Resume auto-rotation'}
               aria-label={isAutoRotating ? 'Pause auto-rotation' : 'Resume auto-rotation'}
@@ -1395,18 +1408,17 @@ export const ComplianceGlobe3D: React.FC<ComplianceGlobe3DProps> = ({
             >
               <RotateCcw size={14} />
             </button>
-            <div className="w-[1px] h-3.5 bg-white/20 mx-0.5"></div>
-            {/* User-requested Icon-Only button that opens full Earth zoomed into India with all govt offices */}
+            <div className="w-[1px] h-3.5 bg-white/15 mx-0.5"></div>
             <button
               type="button"
               onClick={() => setIsIndiaModalOpen(true)}
-              className="p-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-md transition-all hover:scale-110 active:scale-95 flex items-center justify-center"
+              className="p-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white shadow-sm transition-all flex items-center justify-center"
               title="Open India Govt Telemetry Grid (Railways, Panchayats, Municipal Bodies & Ministries)"
               aria-label="Open India Govt Telemetry Grid"
             >
               <Maximize2 size={14} />
             </button>
-            <div className="w-[1px] h-3.5 bg-white/20 mx-0.5"></div>
+            <div className="w-[1px] h-3.5 bg-white/15 mx-0.5"></div>
             <button
               type="button"
               onClick={() => zoomInRef.current()}
@@ -1511,18 +1523,24 @@ export const ComplianceGlobe3D: React.FC<ComplianceGlobe3DProps> = ({
             </div>
           )}
 
-          {/* Floating live status badge */}
-          <div className="absolute bottom-3 right-4 px-3 py-1.5 rounded-xl bg-slate-900/70 backdrop-blur-xl text-white text-xs border border-white/10 shadow-2xl pointer-events-none flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          {/* Bottom telemetry bar under the globe */}
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400/80" />
+              Drag to rotate • Scroll to zoom • Hover pins to inspect
             </span>
-            <Radio size={12} className="text-emerald-400" />
-            <span>
-              {isPanchayatZoomActive
-                ? `Panchayat Grid (${detectedCount} Shining)`
-                : 'Earth Telemetry Live'}
-            </span>
+            <div className="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-slate-200 font-medium inline-flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+              </span>
+              <Radio size={11} className="text-emerald-400" />
+              <span>
+                {isPanchayatZoomActive
+                  ? `Panchayat Grid (${detectedCount} Shining)`
+                  : 'Earth Telemetry Live'}
+              </span>
+            </div>
           </div>
         </div>
       </div>

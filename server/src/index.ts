@@ -1,7 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import helmet from 'helmet';
 import path from 'path';
+import rateLimit from 'express-rate-limit';
 
 import targetsRouter from './routes/targets';
 import scansRouter from './routes/scans';
@@ -9,6 +12,11 @@ import dashboardRouter from './routes/dashboard';
 import reportsRouter from './routes/reports';
 import remediationsRouter from './routes/remediations';
 import fieldAuditsRouter from './routes/field-audits';
+import siteScansRouter from './routes/site-scans';
+import authRouter from './routes/auth';
+import newsletterRouter from './routes/newsletter';
+import { requireAuth } from './middleware/auth';
+import { assertAuthConfig } from './lib/auth';
 import { errorHandler } from './middleware/error-handler';
 import prisma from './lib/prisma';
 
@@ -16,11 +24,19 @@ import prisma from './lib/prisma';
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-const app = express();
-const PORT = process.env.PORT || 3001;
+try {
+  assertAuthConfig();
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+}
 
-import helmet from 'helmet';
-import fs from 'fs';
+const app = express();
+const PORT = Number(process.env.PORT) || 3001;
+
+// Trust first reverse proxy (Render, Railway, Cloud Run, Nginx) so rate limits
+// key on the real client IP instead of the load balancer IP
+app.set('trust proxy', 1);
 
 // Enterprise Security Headers Middleware (configured for WebGL Canvas & Photo Uploads)
 app.use(
@@ -39,49 +55,63 @@ app.use(
   }),
 );
 
-// Middleware
+// CORS — support comma-separated CLIENT_ORIGIN allowlist; avoid reflecting arbitrary origins with credentials
+const rawOrigins = process.env.CLIENT_ORIGIN?.split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(
-  cors({
-    origin: process.env.CLIENT_ORIGIN || true,
-    credentials: true,
-  }),
+  cors(
+    rawOrigins && rawOrigins.length > 0
+      ? { origin: rawOrigins, credentials: true }
+      : { origin: '*', credentials: false },
+  ),
 );
+
 app.use(express.json({ limit: '10mb' }));
 
-import rateLimit from 'express-rate-limit';
-
-// Rate Limits
+// General API rate limit (scan-trigger rate limiting is applied per-POST route inside scansRouter
+// so polling GET /api/scans/:id/status is never throttled)
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Generous limit for production dashboard telemetry
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const scanLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 15, // Limit scan triggers to 15 per minute per IP
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 app.use('/api', generalLimiter);
 
-// Routes
-app.use('/api/targets', targetsRouter);
-app.use('/api/scans', scanLimiter, scansRouter);
-app.use('/api/dashboard', dashboardRouter);
-app.use('/api/reports', reportsRouter);
-app.use('/api/remediations', remediationsRouter);
-app.use('/api/field-audits', fieldAuditsRouter);
+// Public Auth Routes
+app.use('/api/auth', authRouter);
+app.use('/api/newsletter', newsletterRouter);
+
+// Protected API Routes (authorized session required)
+app.use('/api/targets', requireAuth, targetsRouter);
+app.use('/api/scans', requireAuth, scansRouter);
+app.use('/api/dashboard', requireAuth, dashboardRouter);
+app.use('/api/reports', requireAuth, reportsRouter);
+app.use('/api/remediations', requireAuth, remediationsRouter);
+app.use('/api/field-audits', requireAuth, fieldAuditsRouter);
+app.use('/api/site-scans', requireAuth, siteScansRouter);
 
 // Health check endpoint
-app.get('/api/health', (_req, res) => {
-  res.json({
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-    version: '1.0.0',
-  });
+app.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: 'ok',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+      version: '1.0.0',
+    });
+  } catch {
+    res.status(503).json({
+      status: 'degraded',
+      database: 'disconnected',
+      timestamp: new Date().toISOString(),
+      version: '1.0.0',
+    });
+  }
 });
 
 // Serve demo pages as static files
@@ -101,6 +131,11 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
+// 404 handler for unmatched API routes
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API route not found' });
+});
+
 // Error Handler MUST be after all routes
 app.use(errorHandler);
 
@@ -109,32 +144,46 @@ async function verifyDatabase() {
   try {
     const count = await prisma.scanTarget.count();
     console.log(`📊 Connected to SQLite database. Verified ${count} scan targets loaded.`);
-  } catch (err: any) {
-    console.warn(`⚠️ Database schema check failed (${err.message}). Running automatic schema push...`);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`⚠️ Database schema check failed (${msg}). Running automatic schema push...`);
     try {
-      const { execSync } = await import('child_process');
+      const { execFileSync } = await import('child_process');
       const schemaPath = path.resolve(__dirname, '../prisma/schema.prisma');
-      execSync(`npx prisma db push --schema="${schemaPath}" --accept-data-loss`, {
+      const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+      execFileSync(npxBin, ['prisma', 'db', 'push', '--schema', schemaPath, '--accept-data-loss'], {
         stdio: 'inherit',
         env: process.env,
       });
       console.log('✅ SQLite database schema created successfully.');
-    } catch (e: any) {
-      console.error('❌ Schema self-healing error:', e.message);
+    } catch (e: unknown) {
+      const eMsg = e instanceof Error ? e.message : String(e);
+      console.error('❌ Schema self-healing error:', eMsg);
     }
   }
 }
-verifyDatabase();
+void verifyDatabase();
 
 // Start server
-const server = app.listen(Number(PORT), '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 AccessIQ API server running on http://0.0.0.0:${PORT}`);
   console.log(`📋 Health check: http://0.0.0.0:${PORT}/api/health`);
 });
 
 // Graceful process termination
-const gracefulShutdown = async (signal: string) => {
+let shuttingDown = false;
+const gracefulShutdown = (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+
+  // Force exit if connections don't drain within 10s
+  const forceTimer = setTimeout(() => {
+    console.error('Forced shutdown after timeout.');
+    process.exit(1);
+  }, 10_000);
+  forceTimer.unref();
+
   server.close(async () => {
     try {
       await prisma.$disconnect();

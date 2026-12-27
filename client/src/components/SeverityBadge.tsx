@@ -16,7 +16,7 @@ const severityConfig: Record<Severity, { bg: string; text: string; border: strin
 
 export const SeverityBadge: React.FC<SeverityBadgeProps> = ({ severity, count }) => {
   const normSeverity = severity.toLowerCase() as Severity;
-  const config = severityConfig[normSeverity] || { bg: 'bg-gray-100', text: 'text-gray-800', border: 'border-gray-200' };
+  const config = severityConfig[normSeverity] || { bg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-200' };
 
   return (
     <span

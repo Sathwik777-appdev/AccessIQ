@@ -55,15 +55,25 @@ router.get('/summary', async (_req: Request, res: Response, next: NextFunction) 
           seriousCount: latest.seriousCount,
         });
 
-        // Trend: compare latest to previous
+        // Trend: compare latest to previous (guard against division by zero when previous had 0 violations)
         if (scans.length > 1) {
           const previous = scans[1];
           if (latest.totalViolations < previous.totalViolations) {
             betterCount++;
-            trendPctSum += ((previous.totalViolations - latest.totalViolations) / previous.totalViolations) * 100;
+            if (previous.totalViolations > 0) {
+              trendPctSum +=
+                ((previous.totalViolations - latest.totalViolations) / previous.totalViolations) *
+                100;
+            }
           } else if (latest.totalViolations > previous.totalViolations) {
             worseCount++;
-            trendPctSum -= ((latest.totalViolations - previous.totalViolations) / previous.totalViolations) * 100;
+            if (previous.totalViolations > 0) {
+              trendPctSum -=
+                ((latest.totalViolations - previous.totalViolations) / previous.totalViolations) *
+                100;
+            } else {
+              trendPctSum -= 100;
+            }
           }
         }
       }

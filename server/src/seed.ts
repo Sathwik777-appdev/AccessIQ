@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import path from 'path';
 import fs from 'fs';
 import { scanUrl } from '@accessiq/scanner';
-import { Violation } from '@accessiq/types';
+import { persistScanResult } from './lib/persist-scan';
 
 const prisma = new PrismaClient();
 
@@ -24,7 +24,7 @@ async function seed() {
     try {
       officialTargets = JSON.parse(fs.readFileSync(targetsFilePath, 'utf-8'));
       console.log(`Loaded ${officialTargets.length} official target definitions from targets.json`);
-    } catch (e) {
+    } catch {
       console.warn('Could not parse targets.json, using fallback targets list');
     }
   }
@@ -93,50 +93,14 @@ async function seed() {
             wcagVersion: '2.2',
             conformanceTarget: 'AA',
             timeout: 30000,
+            allowFileUrls: true,
           });
 
-          const scanResult = await prisma.scanResult.create({
-            data: {
-              scanTargetId: target.id,
-              url: item.url,
-              tool: scanOutput.tool,
-              wcagVersion: scanOutput.wcagVersion,
-              conformanceTarget: scanOutput.conformanceTarget,
-              totalViolations: scanOutput.totalViolations,
-              criticalCount: scanOutput.violationsBySeverity.critical,
-              seriousCount: scanOutput.violationsBySeverity.serious,
-              moderateCount: scanOutput.violationsBySeverity.moderate,
-              minorCount: scanOutput.violationsBySeverity.minor,
-              scanDurationMs: scanOutput.scanDurationMs,
-              error: scanOutput.error,
-            },
-          });
+          await persistScanResult(prisma, target, scanOutput);
 
-          if (scanOutput.violations.length > 0) {
-            await prisma.violation.createMany({
-              data: scanOutput.violations.map((v: Violation) => ({
-                scanResultId: scanResult.id,
-                ruleId: v.ruleId,
-                wcagCriterion: v.wcagCriterion,
-                wcagCriterionName: v.wcagCriterionName,
-                gigwCheckpoint: v.gigwCheckpoint || null,
-                principle: v.principle,
-                severity: v.severity,
-                description: v.description,
-                helpUrl: v.helpUrl,
-                selector: v.selector,
-                htmlSnippet: v.htmlSnippet,
-                nodeCount: v.nodeCount,
-                remediation: v.remediation || null,
-                suggestedFixSnippet: v.suggestedFixSnippet || null,
-                userImpact: v.userImpact || null,
-                effort: v.effort || null,
-                wcagLevel: v.wcagLevel || 'AA',
-              })),
-            });
-          }
-
-          console.log(`    ✅ Real scan complete: ${scanOutput.totalViolations} violations recorded in DB (${scanOutput.scanDurationMs}ms)`);
+          console.log(
+            `    ✅ Real scan complete: ${scanOutput.totalViolations} violations recorded in DB (${scanOutput.scanDurationMs}ms)`,
+          );
         } catch (scanErr) {
           console.error(`    ⚠️ Failed to scan ${item.siteName}:`, scanErr);
         }

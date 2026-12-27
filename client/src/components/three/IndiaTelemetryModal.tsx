@@ -22,6 +22,7 @@ import {
   Map,
 } from 'lucide-react';
 import { IndiaVectorMap } from './IndiaVectorMap';
+import { sanitizeUrl } from '../../lib/sanitize-url';
 
 export type PortalCategory =
   | 'railway'
@@ -1662,7 +1663,7 @@ function hexToRgba(hex: string, alpha: number): string {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
   if (hex.startsWith('rgba')) {
-    return hex.replace(/[\d\.]+\)$/, `${alpha})`);
+    return hex.replace(/[\d.]+\)$/, `${alpha})`);
   }
   if (hex.startsWith('rgb')) {
     return hex.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
@@ -2899,7 +2900,7 @@ export const IndiaTelemetryModal: React.FC<IndiaTelemetryModalProps> = ({
             {selectedNode.portalUrl && (
               <div className="pt-2">
                 <a
-                  href={selectedNode.portalUrl}
+                  href={sanitizeUrl(selectedNode.portalUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2 px-3 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-lg"
@@ -3058,7 +3059,7 @@ export const IndiaTelemetryModal: React.FC<IndiaTelemetryModalProps> = ({
                           {item.complianceRate}% WCAG
                         </span>
                         <a
-                          href={item.portalUrl}
+                          href={sanitizeUrl(item.portalUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"

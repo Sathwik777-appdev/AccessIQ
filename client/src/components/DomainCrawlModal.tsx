@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Network, Globe, RefreshCw, X } from 'lucide-react';
 import { DomainCrawlReport, api } from '../services/api';
 import { useToast } from './Toast';
+import { getErrorMessage } from '../lib/sanitize-url';
 
 interface DomainCrawlModalProps {
   isOpen: boolean;
@@ -24,8 +25,8 @@ export const DomainCrawlModal: React.FC<DomainCrawlModalProps> = ({ isOpen, onCl
       const res = await api.runDomainCrawl(rootUrl, maxPages);
       setReport(res);
       showToast(`Domain crawl complete! Analyzed ${res.totalPagesScanned} subpages.`, 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Domain crawler failed', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Domain crawler failed'), 'error');
     } finally {
       setLoading(false);
     }

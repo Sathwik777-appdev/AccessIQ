@@ -29,7 +29,6 @@ router.get('/:targetId', async (req: Request, res: Response, next: NextFunction)
     }
 
     const latestScan = target.scans[0];
-    const previousScan = target.scans.length > 1 ? target.scans[1] : null;
 
     // Score calculation (0 to 100)
     // Formula: 100 - (critical * 10 + serious * 5 + moderate * 2 + minor * 1)
@@ -63,9 +62,11 @@ router.get('/:targetId', async (req: Request, res: Response, next: NextFunction)
     const levelAPassRate = Math.max(0, Math.round(((30 - levelAViolations) / 30) * 100));
     const levelAAPassRate = Math.max(0, Math.round(((20 - levelAAViolations) / 20) * 100));
 
-    // GIGW 3.0 Checkpoint evaluation
-    const gigwViolations = latestScan.violations.filter((v) => v.gigwCheckpoint);
-    const gigwMandatoryPassed = Math.max(0, 15 - gigwViolations.length);
+    // GIGW 3.0 Checkpoint evaluation (deduplicate by checkpoint so multiple rules on one checkpoint don't double-penalize)
+    const uniqueGigwCheckpoints = new Set(
+      latestScan.violations.map((v) => v.gigwCheckpoint).filter(Boolean),
+    );
+    const gigwMandatoryPassed = Math.max(0, 15 - uniqueGigwCheckpoints.size);
     const gigwComplianceRate = Math.round((gigwMandatoryPassed / 15) * 100);
 
     // Top Critical Risks (sorted by severity and nodeCount)

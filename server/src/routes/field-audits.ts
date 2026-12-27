@@ -6,29 +6,42 @@ import { AppError } from '../middleware/error-handler';
 
 const router = Router();
 
-const createAuditSchema = z.object({
-  officeName: z.string().min(1),
-  location: z.string().min(1),
-  inspectorName: z.string().min(1),
-  findings: z.array(
-    z.object({
-      checklistItemId: z.string().min(1),
-      passed: z.boolean(),
-      notes: z.string().optional(),
-    }),
-  ),
-  photos: z
-    .array(
-      z.object({
-        caption: z.string(),
-        category: z.string(),
-        dataUrl: z.string(),
-      }),
-    )
-    .optional(),
-  totalScore: z.number(),
-  maxScore: z.number(),
-});
+const SAFE_IMAGE_DATA_URL = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+const createAuditSchema = z
+  .object({
+    officeName: z.string().trim().min(1).max(200),
+    location: z.string().trim().min(1).max(200),
+    inspectorName: z.string().trim().min(1).max(150),
+    findings: z
+      .array(
+        z.object({
+          checklistItemId: z.string().trim().min(1).max(100),
+          passed: z.boolean(),
+          notes: z.string().trim().max(1000).optional(),
+        }),
+      )
+      .max(200),
+    photos: z
+      .array(
+        z.object({
+          caption: z.string().trim().max(300),
+          category: z.string().trim().max(100),
+          dataUrl: z
+            .string()
+            .max(5_000_000)
+            .regex(SAFE_IMAGE_DATA_URL, 'Photo must be a valid base64 PNG, JPEG, WebP, or GIF image'),
+        }),
+      )
+      .max(20)
+      .optional(),
+    totalScore: z.number().int().min(0),
+    maxScore: z.number().int().min(0),
+  })
+  .refine((data) => data.totalScore <= data.maxScore, {
+    message: 'totalScore cannot exceed maxScore',
+    path: ['totalScore'],
+  });
 
 /**
  * POST /api/field-audits — Save a completed field audit report

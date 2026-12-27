@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { api, FieldAuditReportSummary } from '../services/api';
+import { getErrorMessage } from '../lib/sanitize-url';
 
 interface ChecklistItem {
   id: string;
@@ -235,8 +236,8 @@ export const FieldAudit: React.FC = () => {
     try {
       const audits = await api.fetchFieldAudits();
       setSavedAudits(audits);
-    } catch (err: any) {
-      console.warn('Could not load past audits:', err.message);
+    } catch (err: unknown) {
+      console.warn('Could not load past audits:', getErrorMessage(err, 'Unknown error'));
     }
   };
 
@@ -279,10 +280,10 @@ export const FieldAudit: React.FC = () => {
       });
       setTimeout(() => setNotification(null), 5000);
       loadSavedAudits();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: 'error',
-        text: err.message || 'Failed to persist audit to database.',
+        text: getErrorMessage(err, 'Failed to persist audit to database.'),
       });
       setTimeout(() => setNotification(null), 5000);
     } finally {
@@ -327,8 +328,8 @@ export const FieldAudit: React.FC = () => {
         text: `Loaded audit record for ${report.officeName} (${new Date(report.createdAt).toLocaleDateString()})`,
       });
       setTimeout(() => setNotification(null), 4000);
-    } catch (err: any) {
-      setNotification({ type: 'error', text: err.message || 'Failed to load audit.' });
+    } catch (err: unknown) {
+      setNotification({ type: 'error', text: getErrorMessage(err, 'Failed to load audit.') });
     }
   };
 
@@ -351,8 +352,8 @@ export const FieldAudit: React.FC = () => {
         setActiveReportId(null);
       }
       loadSavedAudits();
-    } catch (err: any) {
-      alert(err.message || 'Failed to delete audit.');
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, 'Failed to delete audit.'));
     }
   };
 
@@ -369,7 +370,11 @@ export const FieldAudit: React.FC = () => {
       `⚖️ *Compliance Framework:* RPwD Act 2016 (Sec 42 & 44) & MeitY GIGW 3.0\n\n` +
       `🔗 View Live Audit Suite: ${window.location.origin}/field-audit\n` +
       `📄 Official Executive Memo: ${window.location.origin}/executive-brief`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank');
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   };
 
   const filteredItems = activeTab === 'all' 

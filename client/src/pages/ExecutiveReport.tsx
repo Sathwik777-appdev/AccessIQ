@@ -16,7 +16,7 @@ import {
 import { api, ExecutiveReportData } from '../services/api';
 import { SeverityBadge } from '../components/SeverityBadge';
 import { AuditCrystal3D } from '../components/three/AuditCrystal3D';
-import { sanitizeUrl } from '../lib/sanitize-url';
+import { sanitizeUrl, getErrorMessage, escapeCsvCell } from '../lib/sanitize-url';
 
 export const ExecutiveReport: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -32,8 +32,8 @@ export const ExecutiveReport: React.FC = () => {
         setError(null);
         const data = await api.fetchReport(id);
         setReport(data);
-      } catch (err: any) {
-        setError(err.message || 'Failed to generate executive report');
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, 'Failed to generate executive report'));
       } finally {
         setLoading(false);
       }
@@ -45,8 +45,8 @@ export const ExecutiveReport: React.FC = () => {
     return (
       <div className="p-16 flex flex-col items-center justify-center">
         <Loader2 className="animate-spin text-primary-600 w-10 h-10 mb-3" />
-        <p className="text-base font-medium text-gray-700">Synthesizing Executive Compliance Audit...</p>
-        <p className="text-xs text-gray-400 mt-1">Evaluating WCAG 2.2 and GIGW 3.0 statutory metrics</p>
+        <p className="text-base font-medium text-slate-700">Synthesizing Executive Compliance Audit...</p>
+        <p className="text-xs text-slate-400 mt-1">Evaluating WCAG 2.2 and GIGW 3.0 statutory metrics</p>
       </div>
     );
   }
@@ -104,23 +104,23 @@ export const ExecutiveReport: React.FC = () => {
     ];
 
     const rows = report.topRisks.map((risk) => [
-      `"${report.reportId}"`,
-      `"${report.target.siteName}"`,
-      `"${report.target.url}"`,
+      escapeCsvCell(report.reportId),
+      escapeCsvCell(report.target.siteName),
+      escapeCsvCell(report.target.url),
       report.auditSummary.healthScore,
-      `"${report.auditSummary.letterGrade}"`,
+      escapeCsvCell(report.auditSummary.letterGrade),
       report.auditSummary.totalViolations,
       report.auditSummary.severityBreakdown.critical,
       report.auditSummary.severityBreakdown.serious,
       report.auditSummary.severityBreakdown.moderate,
       report.auditSummary.severityBreakdown.minor,
-      `"${risk.ruleId}"`,
-      `"${risk.criterion}"`,
-      `"${risk.criterionName.replace(/"/g, '""')}"`,
-      risk.severity,
+      escapeCsvCell(risk.ruleId),
+      escapeCsvCell(risk.criterion),
+      escapeCsvCell(risk.criterionName),
+      escapeCsvCell(risk.severity),
       risk.nodeCount,
-      `"${risk.selector.replace(/"/g, '""')}"`,
-      `"${(risk.remediation || '').replace(/"/g, '""')}"`,
+      escapeCsvCell(risk.selector),
+      escapeCsvCell(risk.remediation || ''),
     ]);
 
     const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');

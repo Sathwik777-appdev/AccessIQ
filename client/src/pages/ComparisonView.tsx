@@ -18,6 +18,7 @@ import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Responsi
 import { api, ComparisonResult, ScanTarget } from '../services/api';
 import { SeverityBadge } from '../components/SeverityBadge';
 import { AuditCrystal3D } from '../components/three/AuditCrystal3D';
+import { getErrorMessage } from '../lib/sanitize-url';
 
 export const ComparisonView: React.FC = () => {
   const { beforeId, afterId } = useParams<{ beforeId?: string; afterId?: string }>();
@@ -75,8 +76,8 @@ export const ComparisonView: React.FC = () => {
         } else {
           setError('At least two scans are required for comparison. Run scans on the tracked sites first.');
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to load comparison data');
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, 'Failed to load comparison data'));
       } finally {
         setLoading(false);
       }
@@ -93,7 +94,7 @@ export const ComparisonView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-gray-500">
+      <div className="p-12 text-center text-slate-500">
         <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-primary-600 border-r-transparent mb-4"></div>
         <p className="font-medium">Calculating accessibility improvements...</p>
       </div>
@@ -105,8 +106,8 @@ export const ComparisonView: React.FC = () => {
       <div className="p-6 max-w-4xl mx-auto">
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-6 text-center">
           <AlertTriangle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Comparison Unavailable</h2>
-          <p className="text-sm text-gray-600 mb-4">{error || 'No scan comparison available.'}</p>
+          <h2 className="text-lg font-semibold text-slate-900 mb-2">Comparison Unavailable</h2>
+          <p className="text-sm text-slate-600 mb-4">{error || 'No scan comparison available.'}</p>
           <button
             onClick={() => navigate('/sites')}
             className="px-4 py-2 bg-primary-600 text-white rounded-md text-sm font-medium hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -150,20 +151,10 @@ export const ComparisonView: React.FC = () => {
   };
 
   const radarData = principles.map((p) => {
-    let beforeV = 0;
-    let afterV = 0;
-
-    if ((data as any).resolvedViolations) {
-      const res = ((data as any).resolvedViolations || []).filter((v: any) => v.principle === p).length;
-      const unres = ((data as any).unresolvedViolations || []).filter((v: any) => v.principle === p).length;
-      beforeV = res + unres;
-      afterV = unres;
-    } else {
-      const b = [...data.fixedRules, ...data.remainingRules].filter((r) => getP(r.wcagCriterion) === p);
-      const a = [...data.remainingRules, ...data.introducedRules].filter((r) => getP(r.wcagCriterion) === p);
-      beforeV = b.reduce((sum, r) => sum + (r.nodeCountBefore || 1), 0);
-      afterV = a.reduce((sum, r) => sum + (r.nodeCountAfter || 1), 0);
-    }
+    const b = [...data.fixedRules, ...data.remainingRules].filter((r) => getP(r.wcagCriterion) === p);
+    const a = [...data.remainingRules, ...data.introducedRules].filter((r) => getP(r.wcagCriterion) === p);
+    const beforeV = b.reduce((sum, r) => sum + (r.nodeCountBefore || 1), 0);
+    const afterV = a.reduce((sum, r) => sum + (r.nodeCountAfter || 1), 0);
 
     return {
       subject: p,
@@ -173,32 +164,29 @@ export const ComparisonView: React.FC = () => {
     };
   });
 
-  const totalResolved =
-    (data as any).resolvedViolations?.length ??
-    data.fixedRules.reduce((sum, r) => sum + (r.nodeCountBefore || 1), 0);
-  const citizensUnblocked = totalResolved * 1000;
-  const devHoursSaved = totalResolved * 2;
+  const totalResolved = data.fixedRules.reduce((sum, r) => sum + (r.nodeCountBefore || 1), 0);
+  const highImpactBefore = data.severityBefore.critical + data.severityBefore.serious;
+  const highImpactAfter = data.severityAfter.critical + data.severityAfter.serious;
+  const highImpactReduction = highImpactBefore - highImpactAfter;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Page Header with Scan Switcher */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Sparkles className="h-7 w-7 text-primary-600" />
-            Compliance Remediation Proof
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Compare before and after scan results to scientifically verify remediation impact.
+          <p className="page-eyebrow mb-2"><Sparkles size={13} aria-hidden="true" /> Remediation proof</p>
+          <h1 className="page-title">Before &amp; after comparison</h1>
+          <p className="page-subtitle">
+            Compare a baseline scan with a later scan to verify exactly which barriers were removed and catch regressions.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => navigate(0)}
-          className="inline-flex items-center px-4 py-2 border border-slate-300 shadow-sm text-sm font-semibold rounded-xl text-slate-700 bg-white/80 backdrop-blur-sm hover:bg-slate-50 focus:ring-2 focus:ring-primary-500 transition-colors"
+          className="btn-secondary"
         >
-          <RotateCcw size={16} className="mr-2 text-slate-500" /> Refresh Comparison
+          <RotateCcw size={16} className="text-slate-500" /> Refresh Comparison
         </button>
       </div>
 
@@ -273,13 +261,13 @@ export const ComparisonView: React.FC = () => {
           Measured Compliance Impact
         </div>
 
-        <h2 className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight mb-3">
+        <h2 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
           {Math.abs(reductionPercentage)}% Reduction in Accessibility Violations
         </h2>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-lg sm:text-xl text-gray-700 font-medium">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-lg sm:text-xl text-slate-700 font-medium">
           <span>WCAG 2.2 AA Pass Rate:</span>
-          <span className="font-bold text-gray-900 bg-white px-3 py-1 rounded-lg border border-gray-200 shadow-sm">
+          <span className="font-bold text-slate-900 bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-sm">
             {data.wcagPassRateBefore}%
           </span>
           <ArrowRight className="h-5 w-5 text-emerald-600" />
@@ -297,9 +285,9 @@ export const ComparisonView: React.FC = () => {
           <div className="flex justify-between items-start mb-6">
             <div>
               <span className="text-xs uppercase font-bold tracking-wider text-slate-600">Baseline Audit</span>
-              <h3 className="text-xl font-bold text-gray-900 truncate max-w-xs">{data.beforeUrl}</h3>
+              <h3 className="text-xl font-bold text-slate-900 truncate max-w-xs">{data.beforeUrl}</h3>
             </div>
-            <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700">
+            <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
               Before Remediation
             </span>
           </div>
@@ -309,29 +297,29 @@ export const ComparisonView: React.FC = () => {
             <span className="text-xs font-semibold text-slate-500 mt-2">Baseline Compliance Grade</span>
           </div>
 
-          <div className="text-center mb-6 pb-6 border-b border-gray-100">
-            <span className="text-4xl font-extrabold text-gray-900">{data.totalBefore}</span>
+          <div className="text-center mb-6 pb-6 border-b border-slate-100">
+            <span className="text-4xl font-extrabold text-slate-900">{data.totalBefore}</span>
             <span className="block text-xs uppercase tracking-wider text-slate-600 font-semibold mt-1">
               Total Violations Found
             </span>
           </div>
 
           <div className="space-y-2.5">
-            <div className="flex justify-between items-center p-2.5 rounded-lg bg-gray-50 text-sm">
+            <div className="flex justify-between items-center p-2.5 rounded-lg bg-slate-50 text-sm">
               <SeverityBadge severity="critical" />
-              <span className="font-bold text-gray-800">{data.severityBefore.critical}</span>
+              <span className="font-bold text-slate-800">{data.severityBefore.critical}</span>
             </div>
-            <div className="flex justify-between items-center p-2.5 rounded-lg bg-gray-50 text-sm">
+            <div className="flex justify-between items-center p-2.5 rounded-lg bg-slate-50 text-sm">
               <SeverityBadge severity="serious" />
-              <span className="font-bold text-gray-800">{data.severityBefore.serious}</span>
+              <span className="font-bold text-slate-800">{data.severityBefore.serious}</span>
             </div>
-            <div className="flex justify-between items-center p-2.5 rounded-lg bg-gray-50 text-sm">
+            <div className="flex justify-between items-center p-2.5 rounded-lg bg-slate-50 text-sm">
               <SeverityBadge severity="moderate" />
-              <span className="font-bold text-gray-800">{data.severityBefore.moderate}</span>
+              <span className="font-bold text-slate-800">{data.severityBefore.moderate}</span>
             </div>
-            <div className="flex justify-between items-center p-2.5 rounded-lg bg-gray-50 text-sm">
+            <div className="flex justify-between items-center p-2.5 rounded-lg bg-slate-50 text-sm">
               <SeverityBadge severity="minor" />
-              <span className="font-bold text-gray-800">{data.severityBefore.minor}</span>
+              <span className="font-bold text-slate-800">{data.severityBefore.minor}</span>
             </div>
           </div>
         </div>
@@ -342,7 +330,7 @@ export const ComparisonView: React.FC = () => {
           <div className="flex justify-between items-start mb-6">
             <div>
               <span className="text-xs uppercase font-bold tracking-wider text-emerald-800">Remediated Target</span>
-              <h3 className="text-xl font-bold text-gray-900 truncate max-w-xs">{data.afterUrl}</h3>
+              <h3 className="text-xl font-bold text-slate-900 truncate max-w-xs">{data.afterUrl}</h3>
             </div>
             <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 flex items-center gap-1">
               <ShieldCheck className="h-3.5 w-3.5" /> After Remediation
@@ -354,7 +342,7 @@ export const ComparisonView: React.FC = () => {
             <span className="text-xs font-semibold text-emerald-700 mt-2">Remediated Compliance Grade</span>
           </div>
 
-          <div className="text-center mb-6 pb-6 border-b border-gray-100">
+          <div className="text-center mb-6 pb-6 border-b border-slate-100">
             <span className="text-4xl font-extrabold text-emerald-700">{data.totalAfter}</span>
             <span className="block text-xs uppercase tracking-wider text-slate-600 font-semibold mt-1">
               Total Violations Found
@@ -364,19 +352,19 @@ export const ComparisonView: React.FC = () => {
           <div className="space-y-2.5">
             <div className="flex justify-between items-center p-2.5 rounded-lg bg-emerald-50/50 text-sm">
               <SeverityBadge severity="critical" />
-              <span className="font-bold text-gray-800">{data.severityAfter.critical}</span>
+              <span className="font-bold text-slate-800">{data.severityAfter.critical}</span>
             </div>
             <div className="flex justify-between items-center p-2.5 rounded-lg bg-emerald-50/50 text-sm">
               <SeverityBadge severity="serious" />
-              <span className="font-bold text-gray-800">{data.severityAfter.serious}</span>
+              <span className="font-bold text-slate-800">{data.severityAfter.serious}</span>
             </div>
             <div className="flex justify-between items-center p-2.5 rounded-lg bg-emerald-50/50 text-sm">
               <SeverityBadge severity="moderate" />
-              <span className="font-bold text-gray-800">{data.severityAfter.moderate}</span>
+              <span className="font-bold text-slate-800">{data.severityAfter.moderate}</span>
             </div>
             <div className="flex justify-between items-center p-2.5 rounded-lg bg-emerald-50/50 text-sm">
               <SeverityBadge severity="minor" />
-              <span className="font-bold text-gray-800">{data.severityAfter.minor}</span>
+              <span className="font-bold text-slate-800">{data.severityAfter.minor}</span>
             </div>
           </div>
         </div>
@@ -385,7 +373,7 @@ export const ComparisonView: React.FC = () => {
       {/* POUR Radar Chart */}
       <div className="glass-card rounded-xl shadow-sm border border-slate-200 p-6">
         <div className="mb-6">
-          <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+          <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
             <Activity className="h-6 w-6 text-primary-600" />
             POUR Principle Analysis
           </h3>
@@ -424,16 +412,18 @@ export const ComparisonView: React.FC = () => {
           <div className="p-3 bg-blue-100 text-blue-600 rounded-full mb-4">
             <Users className="h-6 w-6" />
           </div>
-          <span className="text-3xl font-extrabold text-slate-900 mb-1">{citizensUnblocked.toLocaleString()}</span>
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Citizens Unblocked</span>
+          <span className="text-3xl font-extrabold text-slate-900 mb-1">{data.fixedRules.length}</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">WCAG Rules Fully Resolved</span>
         </div>
         
         <div className="glass-card rounded-xl shadow-sm border border-slate-200 p-6 bg-gradient-to-br from-white to-slate-50 flex flex-col items-center text-center">
           <div className="p-3 bg-purple-100 text-purple-600 rounded-full mb-4">
             <Clock className="h-6 w-6" />
           </div>
-          <span className="text-3xl font-extrabold text-slate-900 mb-1">{devHoursSaved}</span>
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Dev Hours Saved</span>
+          <span className="text-3xl font-extrabold text-slate-900 mb-1">
+            {highImpactReduction > 0 ? `−${highImpactReduction}` : highImpactReduction < 0 ? `+${Math.abs(highImpactReduction)}` : '0'}
+          </span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Critical + Serious Change</span>
         </div>
       </div>
 
@@ -442,7 +432,7 @@ export const ComparisonView: React.FC = () => {
         <div className="px-6 py-4 bg-emerald-50/80 border-b border-emerald-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle className="h-5 w-5 text-emerald-600" />
-            <h3 className="font-bold text-gray-900">
+            <h3 className="font-bold text-slate-900">
               Violations Successfully Fixed ({data.fixedRules.length})
             </h3>
           </div>
@@ -463,7 +453,7 @@ export const ComparisonView: React.FC = () => {
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-gray-900">{rule.ruleId}</span>
+                      <span className="font-mono text-sm font-semibold text-slate-900">{rule.ruleId}</span>
                       <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-medium">
                         WCAG {rule.wcagCriterion}
                       </span>
@@ -489,7 +479,7 @@ export const ComparisonView: React.FC = () => {
         <div className="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
-            <h3 className="font-bold text-gray-900">
+            <h3 className="font-bold text-slate-900">
               Violations Still Remaining ({data.remainingRules.length})
             </h3>
           </div>
@@ -506,7 +496,7 @@ export const ComparisonView: React.FC = () => {
               <li key={rule.ruleId} className="px-6 py-3.5 hover:bg-slate-50/40 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-gray-900">{rule.ruleId}</span>
+                    <span className="font-mono text-sm font-semibold text-slate-900">{rule.ruleId}</span>
                     <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                       WCAG {rule.wcagCriterion}
                     </span>
@@ -531,7 +521,7 @@ export const ComparisonView: React.FC = () => {
           <div className="px-6 py-4 bg-red-50 border-b border-red-100">
             <h3 className="font-bold text-red-900">New Violations Introduced ({data.introducedRules.length})</h3>
           </div>
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             {data.introducedRules.map((rule) => (
               <li key={rule.ruleId} className="px-6 py-3 text-sm flex justify-between">
                 <span>{rule.ruleId}</span>

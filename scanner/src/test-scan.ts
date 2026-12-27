@@ -7,7 +7,7 @@ async function runTests() {
   // Test 1: Scan before.html (which deliberately contains ~12 violations)
   const beforeUrl = `file://${path.resolve(__dirname, '../../demo-pages/before.html')}`;
   console.log(`[Test 1] Scanning demo-pages/before.html: ${beforeUrl}`);
-  const beforeResult = await scanUrl(beforeUrl, { timeout: 15000 });
+  const beforeResult = await scanUrl(beforeUrl, { timeout: 15000, allowFileUrls: true });
 
   console.log(`  - Total Violations Found: ${beforeResult.totalViolations}`);
   console.log(`  - Severity Breakdown:`, beforeResult.violationsBySeverity);
@@ -24,7 +24,7 @@ async function runTests() {
   // Test 2: Scan after.html (which is remediated)
   const afterUrl = `file://${path.resolve(__dirname, '../../demo-pages/after.html')}`;
   console.log(`[Test 2] Scanning demo-pages/after.html: ${afterUrl}`);
-  const afterResult = await scanUrl(afterUrl, { timeout: 15000 });
+  const afterResult = await scanUrl(afterUrl, { timeout: 15000, allowFileUrls: true });
 
   console.log(`  - Total Violations Found: ${afterResult.totalViolations}`);
   console.log(`  - Severity Breakdown:`, afterResult.violationsBySeverity);
@@ -39,7 +39,7 @@ async function runTests() {
   console.log(`[Test 3] Scanning clean accessible HTML string...`);
   const cleanHtml = encodeURIComponent(`<!DOCTYPE html><html lang="en"><head><title>Accessible Page</title></head><body><main><h1>Welcome</h1><p>Accessible content with <a href="#target">valid link</a>.</p><div id="target">Target</div></main></body></html>`);
   const cleanUrl = `data:text/html;charset=utf-8,${cleanHtml}`;
-  const cleanResult = await scanUrl(cleanUrl, { timeout: 10000 });
+  const cleanResult = await scanUrl(cleanUrl, { timeout: 10000, allowFileUrls: true });
 
   console.log(`  - Total Violations Found: ${cleanResult.totalViolations}`);
   if (cleanResult.totalViolations === 0) {
