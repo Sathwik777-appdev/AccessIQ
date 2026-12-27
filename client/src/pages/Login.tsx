@@ -7,10 +7,12 @@ import { usePageMeta } from '../site/hooks/usePageMeta';
 
 interface LocationState {
   from?: { pathname?: string; search?: string };
+  /** Open straight on the reset-link form (from an expired reset link). */
+  forgot?: boolean;
 }
 
 export default function Login() {
-  const { user, loading: authLoading, login, signUp } = useAuth();
+  const { user, loading: authLoading, login, signUp, requestPasswordReset } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as LocationState | null)?.from;
@@ -22,11 +24,24 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [confirmSent, setConfirmSent] = useState<string | null>(null);
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(
+    (location.state as LocationState | null)?.forgot ? 'forgot' : 'signin',
+  );
+  // Set once an email has gone out: an account confirmation or a password-reset link
+  const [sent, setSent] = useState<{ email: string; kind: 'confirm' | 'reset' } | null>(null);
   const isSignUp = mode === 'signup';
+  const isForgot = mode === 'forgot';
 
-  usePageMeta(isSignUp ? 'Create account' : 'Sign in', 'Sign in to your AccessIQ workspace.');
+  usePageMeta(
+    isSignUp ? 'Create account' : isForgot ? 'Reset password' : 'Sign in',
+    'Sign in to your AccessIQ workspace.',
+  );
+
+  const switchMode = (next: typeof mode) => {
+    setMode(next);
+    setError(null);
+    setPassword('');
+  };
 
   if (authLoading) {
     return (
@@ -44,6 +59,23 @@ export default function Login() {
     e.preventDefault();
     setError(null);
 
+    if (isForgot) {
+      if (!email.trim()) {
+        setError('Enter the email address you signed up with.');
+        return;
+      }
+      try {
+        setSubmitting(true);
+        await requestPasswordReset(email.trim());
+        setSent({ email: email.trim(), kind: 'reset' });
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, 'Couldn’t send the reset email. Please try again.'));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (!email.trim() || !password) {
       setError('Please enter both your email and password.');
       return;
@@ -58,7 +90,7 @@ export default function Login() {
       if (isSignUp) {
         const { needsConfirmation } = await signUp(email.trim(), password);
         if (needsConfirmation) {
-          setConfirmSent(email.trim());
+          setSent({ email: email.trim(), kind: 'confirm' });
           return;
         }
       } else {
@@ -130,7 +162,7 @@ export default function Login() {
         </div>
 
         <div className="glass-strong mx-auto my-auto w-full max-w-md p-8 sm:p-10">
-          {confirmSent ? (
+          {sent ? (
             <div role="status">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-signal/10 text-signal">
                 <MailCheck size={22} aria-hidden="true" />
@@ -138,18 +170,25 @@ export default function Login() {
               <h1 className="mt-6 font-display text-display-m font-extrabold text-ink">
                 Check your inbox.
               </h1>
-              <p className="mt-4 text-base text-ink-2">
-                We sent a confirmation link to{' '}
-                <strong className="font-semibold text-ink">{confirmSent}</strong>. Open it to
-                activate your account, then sign in.
-              </p>
+              {sent.kind === 'confirm' ? (
+                <p className="mt-4 text-base text-ink-2">
+                  We sent a confirmation link to{' '}
+                  <strong className="font-semibold text-ink">{sent.email}</strong>. Open it to
+                  activate your account, then sign in.
+                </p>
+              ) : (
+                <p className="mt-4 text-base text-ink-2">
+                  If <strong className="font-semibold text-ink">{sent.email}</strong> has an
+                  AccessIQ account, we’ve sent it a link to choose a new password. The link works
+                  once and expires after an hour. If nothing arrives, check your spam folder.
+                </p>
+              )}
               <button
                 type="button"
                 className="site-btn-secondary mt-8 w-full"
                 onClick={() => {
-                  setConfirmSent(null);
-                  setMode('signin');
-                  setPassword('');
+                  setSent(null);
+                  switchMode('signin');
                 }}
               >
                 Back to sign in
@@ -157,14 +196,22 @@ export default function Login() {
             </div>
           ) : (
             <>
-              <p className="meta-label">{isSignUp ? 'Create account' : 'Sign in'}</p>
+              <p className="meta-label">
+                {isSignUp ? 'Create account' : isForgot ? 'Reset password' : 'Sign in'}
+              </p>
               <h1 className="mt-6 font-display text-display-m font-extrabold text-ink">
-                {isSignUp ? 'Start scanning.' : 'Welcome back.'}
+                {isSignUp
+                  ? 'Start scanning.'
+                  : isForgot
+                    ? 'Forgot your password?'
+                    : 'Welcome back.'}
               </h1>
               <p className="mt-4 text-base text-ink-2">
                 {isSignUp
                   ? 'Create an account to run full-site scans and keep their history.'
-                  : 'Sign in to run scans and see your saved results.'}
+                  : isForgot
+                    ? 'Enter your account’s email and we’ll send you a link to choose a new one.'
+                    : 'Sign in to run scans and see your saved results.'}
               </p>
 
               {error && (
@@ -203,48 +250,69 @@ export default function Login() {
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="login-password" className="meta-label mb-2 block">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      name="password"
-                      autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      aria-invalid={Boolean(error) && !password}
-                      className="site-field pr-12"
-                      disabled={submitting}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-3 transition-colors hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-aqua"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                    >
-                      {showPassword ? (
-                        <EyeOff size={18} strokeWidth={1.75} />
-                      ) : (
-                        <Eye size={18} strokeWidth={1.75} />
+                {!isForgot && (
+                  <div>
+                    <div className="mb-2 flex items-baseline justify-between gap-4">
+                      <label htmlFor="login-password" className="meta-label block">
+                        Password
+                      </label>
+                      {!isSignUp && (
+                        <button
+                          type="button"
+                          onClick={() => switchMode('forgot')}
+                          className="link-underline text-sm font-medium text-signal-deep"
+                        >
+                          Forgot password?
+                        </button>
                       )}
-                    </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        type={showPassword ? 'text' : 'password'}
+                        name="password"
+                        autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        aria-invalid={Boolean(error) && !password}
+                        className="site-field pr-12"
+                        disabled={submitting}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-3 transition-colors hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-aqua"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={18} strokeWidth={1.75} />
+                        ) : (
+                          <Eye size={18} strokeWidth={1.75} />
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <button type="submit" disabled={submitting} className="site-btn-primary w-full">
                   {submitting ? (
                     <>
                       <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-                      <span>{isSignUp ? 'Creating account…' : 'Signing in…'}</span>
+                      <span>
+                        {isSignUp
+                          ? 'Creating account…'
+                          : isForgot
+                            ? 'Sending link…'
+                            : 'Signing in…'}
+                      </span>
                     </>
                   ) : (
                     <>
-                      <span>{isSignUp ? 'Create account' : 'Sign in'}</span>
+                      <span>
+                        {isSignUp ? 'Create account' : isForgot ? 'Send reset link' : 'Sign in'}
+                      </span>
                       <ArrowRight
                         size={18}
                         strokeWidth={1.75}
@@ -257,16 +325,17 @@ export default function Login() {
               </form>
 
               <p className="mt-10 border-t border-veil/10 pt-6 text-sm text-ink-2">
-                {isSignUp ? 'Already have an account?' : 'Don’t have an account?'}{' '}
+                {isSignUp
+                  ? 'Already have an account?'
+                  : isForgot
+                    ? 'Remembered it?'
+                    : 'Don’t have an account?'}{' '}
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode(isSignUp ? 'signin' : 'signup');
-                    setError(null);
-                  }}
+                  onClick={() => switchMode(isSignUp || isForgot ? 'signin' : 'signup')}
                   className="link-underline font-semibold text-signal-deep"
                 >
-                  {isSignUp ? 'Sign in' : 'Create one'}
+                  {isSignUp || isForgot ? 'Sign in' : 'Create one'}
                 </button>
               </p>
             </>
