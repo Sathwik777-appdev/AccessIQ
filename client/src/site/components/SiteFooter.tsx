@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { NewsletterSignup } from '../../components/NewsletterSignup';
-import { CONTACT_EMAIL, PRIMARY_NAV, STANDARDS } from '../content';
+import { COMPANY_NAME, COMPANY_URL, CONTACT_EMAIL, PRIMARY_NAV, STANDARDS } from '../content';
 
 export const SiteFooter: React.FC = () => {
   const year = new Date().getFullYear();
@@ -72,8 +72,23 @@ export const SiteFooter: React.FC = () => {
           </nav>
 
           <div className="col-span-full sm:col-span-4 lg:col-span-2">
-            <h3 className="font-mono text-meta uppercase text-ink-2">Contact</h3>
-            <ul className="mt-5 space-y-3 text-sm">
+            <h3 className="font-mono text-meta uppercase text-ink-2">Company</h3>
+            <p className="mt-5 text-sm text-ink-2">
+              Built by <span className="font-semibold text-ink">{COMPANY_NAME}</span>
+            </p>
+            <ul className="mt-3 space-y-3 text-sm">
+              <li>
+                <a
+                  href={COMPANY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-1 text-ink hover:text-ink"
+                >
+                  <span className="link-underline">{COMPANY_URL.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+                  <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" className="text-ink-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
               <li>
                 <a href={`mailto:${CONTACT_EMAIL}`} className="link-underline break-all text-ink hover:text-ink">
                   {CONTACT_EMAIL}
@@ -89,7 +104,7 @@ export const SiteFooter: React.FC = () => {
         </div>
 
         <div className="mt-16 flex flex-col gap-3 border-t border-veil/10 pt-6 font-mono text-meta uppercase text-ink-3 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} AccessIQ</p>
+          <p>© {year} AccessIQ · Built by {COMPANY_NAME}</p>
           <p>Designed to WCAG 2.2 AA</p>
         </div>
       </div>
