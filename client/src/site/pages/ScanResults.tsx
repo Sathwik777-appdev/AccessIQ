@@ -35,7 +35,7 @@ const DashboardFallback = () => (
 export const ScanResults: React.FC = () => {
   const [params] = useSearchParams();
   const location = useLocation();
-  const { user, loading: authLoading, ensureSession } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [state, setState] = useState<ScanState | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -48,7 +48,6 @@ export const ScanResults: React.FC = () => {
 
   usePageMeta(host ? `Scan of ${host}` : 'Scan a website', 'Scan any public website for WCAG 2.2 AA accessibility issues.');
 
-  useEffect(() => ensureSession(), [ensureSession]);
 
   // Run the scan once per URL (and again on explicit retry / re-scan)
   useEffect(() => {

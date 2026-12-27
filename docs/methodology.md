@@ -50,7 +50,7 @@ AccessIQ conducts automated accessibility audits of government websites using in
    - WCAG principle (Perceivable/Operable/Understandable/Robust)
    - Severity level (critical/serious/moderate/minor)
    - GIGW 3.0 checkpoint (where applicable)
-4. **Storage**: Results are persisted to SQLite for trend analysis
+4. **Storage**: Results are persisted to Postgres (Supabase) for trend analysis
 5. **Error Handling**: If a site is down, blocked, or times out, a partial result with an error flag is recorded rather than discarding the attempt
 
 ### Pages Scanned Per Site

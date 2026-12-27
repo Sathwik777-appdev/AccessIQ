@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Route, Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { LanguageProvider } from './context/LanguageContext';
@@ -42,9 +42,8 @@ const AppLoading: React.FC<{ label: string }> = ({ label }) => (
 );
 
 const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading, ensureSession } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
-  useEffect(() => ensureSession(), [ensureSession]);
 
   if (loading) return <AppLoading label="Verifying authorized session..." />;
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;

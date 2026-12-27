@@ -16,6 +16,4 @@ client/.env.local
 /Dockerfile.railway
 /Dockerfile.server
 /docker-compose.yml
-/deploy-cloudrun.sh
 *.md
-!server/data/accessiq.db

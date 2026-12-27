@@ -9,10 +9,13 @@ services:
       - "${SERVER_PORT:-3001}:3001"
     environment:
       - PORT=${SERVER_PORT:-3001}
-      - DATABASE_URL=file:/app/data/accessiq.db
+      # Supabase Postgres and Auth: put these in .env (see .env.example)
+      - DATABASE_URL=${DATABASE_URL}
+      - DIRECT_URL=${DIRECT_URL}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
       - CLIENT_ORIGIN=${CLIENT_ORIGIN:-http://localhost:5173}
     volumes:
-      - db-data:/app/data
       - ./demo-pages:/app/demo-pages:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3001/api/health"]
@@ -30,6 +33,3 @@ services:
       server:
         condition: service_healthy
 
-volumes:
-  db-data:
-    driver: local

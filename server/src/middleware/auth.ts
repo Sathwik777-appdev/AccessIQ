@@ -1,23 +1,26 @@
 import { Request, Response, NextFunction } from 'express';
-import { extractSessionToken, verifySessionToken } from '../lib/auth';
+import { extractBearerToken, verifyAccessToken, type AuthUser } from '../lib/supabase-auth';
 
 export interface AuthenticatedRequest extends Request {
-  user?: { email: string };
+  user?: AuthUser;
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  const token = extractSessionToken(req);
+/** Requires a valid Supabase access token; sets req.user. */
+export async function requireAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const token = extractBearerToken(req);
   if (!token) {
     res.status(401).json({ error: 'Authentication required' });
     return;
   }
-
-  const payload = verifySessionToken(token);
-  if (!payload) {
+  const user = await verifyAccessToken(token);
+  if (!user) {
     res.status(401).json({ error: 'Invalid or expired session' });
     return;
   }
-
-  req.user = { email: payload.sub };
+  req.user = user;
   next();
 }

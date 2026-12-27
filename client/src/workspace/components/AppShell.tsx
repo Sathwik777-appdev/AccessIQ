@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutGroup, MotionConfig, motion } from 'framer-motion';
-import { AlertCircle, BarChart3, Bug, FileText, FileSearch, History, LogIn, Radio, ScanLine, ArrowUpRight, ChevronDown, FlaskConical } from 'lucide-react';
+import { AlertCircle, BarChart3, Bug, FileText, FileSearch, History, LogIn, LogOut, Radio, ScanLine, ArrowUpRight, ChevronDown, FlaskConical } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { WorkspaceProvider, useWorkspace } from '../data/WorkspaceContext';
 import { SampleBadge, formatDate } from './ui';
 import { EmptyState } from './States';
@@ -176,8 +177,26 @@ const NavItems: React.FC<{ orientation: 'vertical' | 'horizontal' }> = ({ orient
   </LayoutGroup>
 );
 
+const SignOutButton: React.FC<{ iconOnly?: boolean }> = ({ iconOnly }) => {
+  const { user, logout } = useAuth();
+  if (!user) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => void logout()}
+      aria-label={iconOnly ? `Sign out ${user.email}` : undefined}
+      title={iconOnly ? 'Sign out' : undefined}
+      className={`inline-flex items-center gap-1.5 rounded-lg font-semibold text-ink-2 outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-aqua ${iconOnly ? 'h-8 w-8 justify-center' : 'text-[13px]'}`}
+    >
+      <LogOut size={iconOnly ? 16 : 14} aria-hidden="true" />
+      {!iconOnly && 'Sign out'}
+    </button>
+  );
+};
+
 const SidebarNote: React.FC = () => {
   const { mode } = useWorkspace();
+  const { user } = useAuth();
   return mode === 'sample' ? (
     <>
       <SampleBadge />
@@ -192,6 +211,16 @@ const SidebarNote: React.FC = () => {
       <Link to="/scan" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-aqua hover:underline">
         Quick single-page check <ArrowUpRight size={14} aria-hidden="true" />
       </Link>
+      {user && (
+        <div className="mt-4 border-t border-veil/10 pt-3">
+          <p className="truncate text-[12px] text-ink-3" title={user.email}>
+            {user.email}
+          </p>
+          <div className="mt-1">
+            <SignOutButton />
+          </div>
+        </div>
+      )}
     </>
   );
 };
@@ -231,7 +260,10 @@ const Shell: React.FC = () => {
             <Link to="/" aria-label="AccessIQ — website home" className="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-aqua">
               <img src="/logo-on-dark.png" alt="" width={855} height={174} className="h-6 w-auto" />
             </Link>
-            <ModeSwitch compact />
+            <div className="flex items-center gap-1">
+              <ModeSwitch compact />
+              <SignOutButton iconOnly />
+            </div>
           </div>
           <nav aria-label="Workspace" className="relative theme-navy navy-band overflow-x-auto px-2 pb-2 lg:hidden">
             <NavItems orientation="horizontal" />

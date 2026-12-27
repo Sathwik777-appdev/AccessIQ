@@ -5,6 +5,7 @@
  *   POST /api/site-scans/:id/cancel  stop after the current page
  *   GET  /api/site-scans             completed scans, newest first
  *   GET  /api/site-scans/:id         full result
+ * Every scan belongs to the signed-in Supabase user who started it; other users get 404.
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -14,6 +15,7 @@ import { crawlSite, type CrawledPage } from '@accessiq/scanner';
 import prisma from '../lib/prisma';
 import { validate } from '../middleware/validation';
 import { AppError } from '../middleware/error-handler';
+import type { AuthenticatedRequest } from '../middleware/auth';
 import { publicUrlSchema } from '../lib/url-validator';
 import { withBrowserSlot } from '../lib/concurrency';
 
@@ -40,6 +42,7 @@ type SiteScanConfig = z.infer<typeof configSchema>;
 
 type Phase = 'queued' | 'discovering' | 'scanning' | 'complete' | 'failed' | 'cancelled';
 interface Progress {
+  userId: string;
   phase: Phase;
   discovered: { url: string; path: string; depth: number }[];
   pages: Record<string, { state: 'scanning' | 'done' | 'error'; issues?: number; error?: string }>;
@@ -172,12 +175,21 @@ async function runJob(id: string, config: SiteScanConfig) {
   }
 }
 
+const userIdOf = (req: Request) => (req as AuthenticatedRequest).user!.id;
+
+/** Live progress for one of the user's own scans, if it's in memory. */
+const ownProgress = (req: Request) => {
+  const live = progress.get(req.params.id);
+  return live && live.userId === userIdOf(req) ? live : undefined;
+};
+
 router.post('/', startLimiter, validate(configSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const config = req.body as SiteScanConfig;
+    const userId = userIdOf(req);
     const host = new URL(config.url).hostname;
-    const row = await prisma.siteScan.create({ data: { rootUrl: config.url, host, config: JSON.stringify(config) } });
-    progress.set(row.id, { phase: 'queued', discovered: [], pages: {}, cancel: false });
+    const row = await prisma.siteScan.create({ data: { userId, rootUrl: config.url, host, config: JSON.stringify(config) } });
+    progress.set(row.id, { userId, phase: 'queued', discovered: [], pages: {}, cancel: false });
     void runJob(row.id, config);
     res.status(202).json({ id: row.id, status: 'queued' });
   } catch (error) {
@@ -187,7 +199,7 @@ router.post('/', startLimiter, validate(configSchema), async (req: Request, res:
 
 router.get('/:id/status', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const live = progress.get(req.params.id);
+    const live = ownProgress(req);
     if (live) {
       return res.json({
         id: req.params.id,
@@ -197,7 +209,7 @@ router.get('/:id/status', async (req: Request, res: Response, next: NextFunction
         error: live.error ?? null,
       });
     }
-    const row = await prisma.siteScan.findUnique({ where: { id: req.params.id }, select: { status: true, error: true } });
+    const row = await prisma.siteScan.findFirst({ where: { id: req.params.id, userId: userIdOf(req) }, select: { status: true, error: true } });
     if (!row) throw new AppError('Site scan not found', 404);
     let phase: Phase = row.status === 'completed' ? 'complete' : (row.status as Phase);
     let error = row.error;
@@ -214,15 +226,15 @@ router.get('/:id/status', async (req: Request, res: Response, next: NextFunction
 });
 
 router.post('/:id/cancel', (req: Request, res: Response) => {
-  const live = progress.get(req.params.id);
+  const live = ownProgress(req);
   if (live && (live.phase === 'queued' || live.phase === 'discovering' || live.phase === 'scanning')) live.cancel = true;
   res.json({ ok: true });
 });
 
-router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const rows = await prisma.siteScan.findMany({
-      where: { status: 'completed' },
+      where: { userId: userIdOf(req), status: 'completed' },
       orderBy: { createdAt: 'desc' },
       take: 100,
       select: { id: true, host: true, rootUrl: true, createdAt: true, pageCount: true, findingCount: true, score: true },
@@ -246,7 +258,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
 
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const row = await prisma.siteScan.findUnique({ where: { id: req.params.id } });
+    const row = await prisma.siteScan.findFirst({ where: { id: req.params.id, userId: userIdOf(req) } });
     if (!row || row.status !== 'completed' || !row.result) throw new AppError('Site scan not found', 404);
     const result = JSON.parse(row.result);
     res.json({

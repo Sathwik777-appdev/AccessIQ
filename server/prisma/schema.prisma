@@ -2,9 +2,12 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Supabase Postgres. DATABASE_URL is the pooled connection (port 6543, ?pgbouncer=true) used at
+// runtime; DIRECT_URL is the direct/session connection (port 5432) used for migrations.
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model ScanTarget {
@@ -132,6 +135,8 @@ model NewsletterSubscriber {
 
 model SiteScan {
   id           String    @id @default(uuid())
+  /// Supabase Auth user id (auth.users.id) of the account that ran the scan
+  userId       String
   rootUrl      String
   host         String
   status       String    @default("queued") // queued, running, completed, failed, cancelled
@@ -144,6 +149,6 @@ model SiteScan {
   createdAt    DateTime  @default(now())
   completedAt  DateTime?
 
+  @@index([userId, createdAt])
   @@index([host])
-  @@index([createdAt])
 }

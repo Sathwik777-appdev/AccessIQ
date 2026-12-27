@@ -1,4 +1,5 @@
 import { ViolationData } from '../components/ViolationCard';
+import { getAccessToken } from '../lib/supabase';
 import type { KeyboardAuditReport, DomainCrawlReport, PaletteTunerReport, IndicLanguageReport } from '@accessiq/types';
 export type { KeyboardAuditReport, DomainCrawlReport, PaletteTunerReport, IndicLanguageReport };
 
@@ -159,17 +160,20 @@ export function onUnauthorized(listener: UnauthorizedHandler): () => void {
   return () => unauthorizedListeners.delete(listener);
 }
 
+export { API_BASE };
+
 async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = await getAccessToken();
   const res = await fetch(`${API_BASE}${url}`, {
     ...options,
-    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   });
   if (!res.ok) {
-    if (res.status === 401 && !url.startsWith('/auth/')) {
+    if (res.status === 401 && token) {
       unauthorizedListeners.forEach((fn) => fn());
     }
     let message = 'An error occurred';
@@ -187,24 +191,11 @@ async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  login: (email: string, password: string) =>
-    fetchJSON<{ authenticated: boolean; user: AuthUser }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    }),
-
   subscribeNewsletter: (email: string, source: 'footer' | 'login' | 'dashboard' = 'footer', company = '') =>
     fetchJSON<{ subscribed: boolean; alreadySubscribed: boolean }>('/newsletter/subscribe', {
       method: 'POST',
       body: JSON.stringify({ email, source, company }),
     }),
-
-  logout: () =>
-    fetchJSON<{ ok: boolean }>('/auth/logout', {
-      method: 'POST',
-    }),
-
-  fetchMe: () => fetchJSON<{ authenticated: boolean; user: AuthUser }>('/auth/me'),
 
   fetchTargets: () => fetchJSON<ScanTarget[]>('/targets'),
 

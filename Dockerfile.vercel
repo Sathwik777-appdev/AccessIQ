@@ -25,15 +25,10 @@ COPY demo-pages ./demo-pages
 RUN npx prisma generate --schema=./server/prisma/schema.prisma
 RUN npx tsc -b
 
-# Keep a pristine copy of the pre-seeded SQLite database in the image
-RUN mkdir -p /app/seed-data && \
-    if [ -f ./server/data/accessiq.db ]; then cp ./server/data/accessiq.db /app/seed-data/accessiq.db; fi
-
 # Vercel Container Runtime routes HTTP traffic to port 80 by default (or $PORT)
 ENV NODE_ENV=production
 ENV PORT=80
-ENV DATABASE_URL="file:/tmp/accessiq.db"
 EXPOSE 80
 
 # Copy seed DB to writable /tmp on cold start, then start the Express API server
-CMD ["sh", "-c", "if [ ! -f /tmp/accessiq.db ]; then if [ -f /app/seed-data/accessiq.db ]; then cp /app/seed-data/accessiq.db /tmp/accessiq.db; else npx prisma db push --schema=./server/prisma/schema.prisma --skip-generate --accept-data-loss && (node server/dist/seed.js || true); fi; fi && exec node server/dist/index.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=./server/prisma/schema.prisma && (node server/dist/seed.js || true) && exec node server/dist/index.js"]

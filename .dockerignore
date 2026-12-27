@@ -20,4 +20,3 @@ dist
 .env.*
 */.env.*
 */*/.env.*
-!server/data/accessiq.db

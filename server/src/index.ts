@@ -16,7 +16,7 @@ import siteScansRouter from './routes/site-scans';
 import authRouter from './routes/auth';
 import newsletterRouter from './routes/newsletter';
 import { requireAuth } from './middleware/auth';
-import { assertAuthConfig } from './lib/auth';
+import { assertAuthConfig } from './lib/supabase-auth';
 import { errorHandler } from './middleware/error-handler';
 import prisma from './lib/prisma';
 
