@@ -1,16 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { AlertCircle, Check, Download, Loader2, Sparkles } from 'lucide-react';
 import { ScoreRing } from '../../site/components/ScoreRing';
 import { SEVERITY_META } from '../../site/lib/score';
 import { useWorkspace } from '../data/WorkspaceContext';
 import { SEVERITY_ORDER, SITE_SCORE_METHOD, summariseScan } from '../data/analyse';
-import { RULES_BY_ID, STANDARD_LABEL } from '../data/rules';
+import { STANDARD_LABEL } from '../data/rules';
 import { executiveSummary, topFixes } from '../lib/report-content';
+import { buildFixPrompt } from '../lib/ai-fix-prompt';
 import { PageIntro, Panel, SampleBadge, SeverityBadge, formatDate, plural } from '../components/ui';
 import { LoadingState } from '../components/States';
 import { ScorePill } from './Pages';
-
-const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 const DocSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="border-t border-[#E2E7F0] pt-6">
@@ -22,6 +21,7 @@ const DocSection: React.FC<{ title: string; children: React.ReactNode }> = ({ ti
 export const Reports: React.FC = () => {
   const { current, loading } = useWorkspace();
   const [pdf, setPdf] = useState<'idle' | 'working' | 'error'>('idle');
+  const [copied, setCopied] = useState<'idle' | 'done' | 'error'>('idle');
   const summary = useMemo(() => (current ? summariseScan(current) : null), [current]);
 
   if (loading || !current || !summary) return <LoadingState label="Preparing report" />;
@@ -37,20 +37,14 @@ export const Reports: React.FC = () => {
     }
   };
 
-  const exportCsv = () => {
-    const head = ['Rule', 'Title', 'Severity', 'WCAG', 'Level', 'Page URL', 'Selector', 'HTML'];
-    const rows = current.findings.map((f) => {
-      const r = RULES_BY_ID[f.ruleId];
-      const page = current.pages.find((p) => p.id === f.pageId);
-      return [r.id, r.title, r.severity, r.wcag.map((w) => w.criterion).join(' ') || 'best-practice', r.wcag.map((w) => w.level).join(' '), page?.url ?? '', f.selector, f.html];
-    });
-    const csv = [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `accessiq-${current.host}-${current.startedAt.slice(0, 10)}${current.source === 'sample' ? '-sample' : ''}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(buildFixPrompt(current, summary));
+      setCopied('done');
+    } catch {
+      setCopied('error');
+    }
+    window.setTimeout(() => setCopied('idle'), 2500);
   };
 
   const pagesSorted = [...summary.pageSummaries].sort((a, b) => a.score - b.score);
@@ -60,11 +54,12 @@ export const Reports: React.FC = () => {
       <PageIntro
         eyebrow="Reports"
         title="Accessibility report"
-        lead="A shareable summary for stakeholders: score, executive summary, issues by severity, WCAG findings, affected pages and recommended fixes."
+        lead="A shareable PDF: score and summary, every issue found and where it is, then a ready-made prompt for fixing it all with an AI coding assistant."
         actions={
           <>
-            <button type="button" onClick={exportCsv} className="site-btn-secondary min-h-[42px] px-4 text-sm">
-              <FileSpreadsheet size={16} aria-hidden="true" /> Export CSV
+            <button type="button" onClick={copyPrompt} className="site-btn-secondary min-h-[42px] px-4 text-sm">
+              {copied === 'done' ? <Check size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+              {copied === 'done' ? 'Prompt copied' : 'Copy AI prompt'}
             </button>
             <button type="button" onClick={download} disabled={pdf === 'working'} className="site-btn-primary min-h-[42px] px-4 text-sm">
               {pdf === 'working' ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
@@ -73,6 +68,14 @@ export const Reports: React.FC = () => {
           </>
         }
       />
+      <p role="status" className="sr-only">
+        {copied === 'done' ? 'AI fix prompt copied to the clipboard.' : ''}
+      </p>
+      {copied === 'error' && (
+        <p role="alert" className="mb-4 flex items-center gap-2 text-sm font-medium text-verdict-fail">
+          <AlertCircle size={16} aria-hidden="true" /> Your browser blocked copying. The prompt is also in the PDF.
+        </p>
+      )}
       {pdf === 'error' && (
         <p role="alert" className="mb-4 flex items-center gap-2 text-sm font-medium text-verdict-fail">
           <AlertCircle size={16} aria-hidden="true" /> The PDF couldn’t be generated. Try again.
@@ -196,7 +199,7 @@ export const Reports: React.FC = () => {
         <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
           <Panel title="What’s in the PDF">
             <ul className="space-y-2 text-sm text-ink-2">
-              {['Cover with score and grade', 'Executive summary', 'Issues by severity', 'WCAG criteria with failures', `All ${summary.pages} affected pages`, 'Recommended fixes, highest impact first'].map((x) => (
+              {['Cover with score and grade', 'Executive summary', 'Issues by severity and WCAG criteria', `All ${summary.pages} affected pages`, 'Recommended fixes, highest impact first', `Every issue found (${summary.rulesFailed}) and each affected element`, 'A detailed prompt to fix them with AI'].map((x) => (
                 <li key={x} className="flex gap-2">
                   <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-signal" aria-hidden="true" />
                   {x}
@@ -204,8 +207,10 @@ export const Reports: React.FC = () => {
               ))}
             </ul>
           </Panel>
-          <Panel title="CSV export">
-            <p className="text-sm text-ink-2">One row per failing element: rule, severity, WCAG criterion, page URL, selector and HTML. Opens in Excel, Sheets or your issue tracker.</p>
+          <Panel title="Fix with AI">
+            <p className="text-sm text-ink-2">
+              The last pages of the PDF hold a prompt listing every issue, where it is and how to fix it. Paste it into Claude Code, Cursor, GitHub Copilot or ChatGPT with your site’s code, or use <strong className="font-semibold text-ink">Copy AI prompt</strong> to skip retyping it.
+            </p>
           </Panel>
         </aside>
       </div>
