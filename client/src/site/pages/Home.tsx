@@ -48,10 +48,7 @@ export const Home: React.FC = () => {
         className="site-container grid grid-cols-[minmax(0,1fr)] items-center gap-12 pb-section pt-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:pt-16"
       >
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-signal/20 bg-signal/[0.06] px-3 py-1 font-mono text-meta uppercase text-signal-deep">
-            <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-            Latest problems need latest solutions
-          </p>
+          <p className="font-mono text-meta uppercase text-signal-deep">Latest problems need latest solutions</p>
           <h1 id="hero-title" className="mt-6 font-display text-display-l font-extrabold text-ink [text-wrap:balance]">
             Scan your website <span className="text-gradient">for free.</span>
           </h1>
