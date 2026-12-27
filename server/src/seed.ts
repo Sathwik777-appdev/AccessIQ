@@ -50,7 +50,19 @@ async function seed() {
 
   const allTargetsToSeed = [...demoTargets, ...officialTargets];
 
-  // 3. Register targets in SQLite
+  // This runs on every server start, so skip the per-target pass (one round trip each to the
+  // database) when every target, and a scan of each demo page, is already there.
+  const names = allTargetsToSeed.map((t) => t.siteName);
+  const [present, demoScanned] = await Promise.all([
+    prisma.scanTarget.count({ where: { siteName: { in: names } } }),
+    prisma.scanTarget.count({ where: { siteType: 'demo-page', scans: { some: {} } } }),
+  ]);
+  if (present >= names.length && demoScanned >= demoTargets.length && !process.env.FORCE_SEED) {
+    console.log(`All ${names.length} scan targets are already registered. Nothing to seed.`);
+    return;
+  }
+
+  // 3. Register targets in the database
   console.log('\nRegistering scan targets in database...');
   for (const item of allTargetsToSeed) {
     let target = await prisma.scanTarget.findFirst({
