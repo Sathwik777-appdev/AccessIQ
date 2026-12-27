@@ -21,7 +21,7 @@ import { Tabs } from '../components/Tabs';
 import { Accordion } from '../components/Accordion';
 import { ScanForm } from '../components/ScanForm';
 import { ReportPreview } from '../components/ReportPreview';
-import { FAQ, PROCESS_STEPS, ROLES, SCAN_CHECKS, STANDARDS } from '../content';
+import { COMPANY_URL, FAQ, PROCESS_STEPS, ROLES, SCAN_CHECKS, STANDARDS } from '../content';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const AnalyticsPreview = lazy(() => import('../components/AnalyticsPreview'));
@@ -48,13 +48,23 @@ export const Home: React.FC = () => {
         className="site-container grid grid-cols-[minmax(0,1fr)] items-center gap-12 pb-section pt-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:pt-16"
       >
         <div>
-          <p className="font-mono text-meta uppercase text-signal">Website accessibility scanner · WCAG 2.2 AA</p>
-          <h1 id="hero-title" className="mt-5 font-display text-display-l font-extrabold text-ink [text-wrap:balance]">
-            Find every barrier. Fix it fast.
+          <p className="inline-flex items-center gap-2 rounded-full border border-signal/20 bg-signal/[0.06] px-3 py-1 font-mono text-meta uppercase text-signal-deep">
+            <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
+            Latest problems need latest solutions
+          </p>
+          <h1 id="hero-title" className="mt-6 font-display text-display-l font-extrabold text-ink [text-wrap:balance]">
+            Scan your website <span className="text-gradient">for free.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lead text-ink-2">
-            Paste a link. AccessIQ renders your site in a real browser, tests it against WCAG 2.2 AA, and hands you a
-            scored report with code-level fixes and a downloadable PDF.
+          <p className="mt-6 font-display text-display-s font-extrabold text-ink [text-wrap:balance]">
+            Built your app with AI? Forgot about accessibility?
+          </p>
+          <p className="mt-4 max-w-xl text-lead text-ink-2">
+            Use <strong className="font-semibold text-ink">AccessIQ</strong>, a website accessibility scanner built by{' '}
+            <a href={COMPANY_URL} target="_blank" rel="noopener noreferrer" className="link-underline font-semibold text-ink">
+              Yugnext-AI
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            . Paste a link and get a scored WCAG 2.2 AA report with code-level fixes and a PDF you can share.
           </p>
           <div className="panel mt-8 max-w-2xl p-4 sm:p-5">
             <ScanForm />
