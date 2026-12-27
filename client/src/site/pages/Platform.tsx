@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { ButtonLink } from '../components/ButtonLink';
 import { Reveal } from '../components/Reveal';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { useMediaQuery } from '../hooks/useMediaQuery';
-import { AccentCanvas } from '../three/AccentCanvas';
 
 const MODULES = [
   {
@@ -52,7 +50,7 @@ type FragmentKind = (typeof MODULES)[number]['fragment'];
 
 /** Small typographic product fragments — illustrative, not live data. */
 const Fragment: React.FC<{ kind: FragmentKind }> = ({ kind }) => {
-  const frame = 'glass-strong p-5 sm:p-6 font-mono text-[12px] text-ink-2';
+  const frame = 'panel p-5 sm:p-6 font-mono text-[12px] text-ink-2';
   switch (kind) {
     case 'scorecard':
       return (
@@ -139,8 +137,6 @@ export const Platform: React.FC = () => {
     'Scan any website for accessibility issues, fix them with suggested code, verify with re-scans and share reports.',
   );
   const [current, setCurrent] = useState<string>(MODULES[0].id);
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const activeIndex = Math.max(0, MODULES.findIndex((m) => m.id === current));
 
   // Highlight the module index entry for the section currently in view
   useEffect(() => {
@@ -159,12 +155,10 @@ export const Platform: React.FC = () => {
 
   return (
     <>
-      <div className="theme-navy navy-band -mt-[72px] pt-[72px]" data-nav-theme="navy">
       <header className="site-container pb-16 pt-12 lg:pb-24 lg:pt-20">
-        {!isDesktop && <AccentCanvas variant="modules" active={0} className="-mx-4 mb-4 h-72" />}
         <div className="site-grid gap-y-8">
           <p className="col-span-full meta-label">Platform</p>
-          <h1 className="col-span-full font-display text-display-xl font-extrabold text-ink lg:col-span-10">
+          <h1 className="col-span-full font-display text-display-l font-extrabold text-ink lg:col-span-10">
             Everything after you paste the link.
           </h1>
           <p className="col-span-full max-w-measure text-lead text-ink-2 lg:col-span-6 lg:col-start-7">
@@ -172,7 +166,6 @@ export const Platform: React.FC = () => {
           </p>
         </div>
       </header>
-      </div>
 
       <div className="site-container pb-section">
         <div className="site-grid">
@@ -194,14 +187,6 @@ export const Platform: React.FC = () => {
                 </li>
               ))}
             </ol>
-            {isDesktop && (
-              <figure className="mt-6">
-                <AccentCanvas variant="modules" tone="light" active={activeIndex} className="-ml-6 h-64 xl:h-72" />
-                <figcaption className="mt-1 pl-5 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3" aria-hidden="true">
-                  Module {String(activeIndex + 1).padStart(2, '0')} · {MODULES[activeIndex].name}
-                </figcaption>
-              </figure>
-            )}
             </div>
           </nav>
 
@@ -242,7 +227,7 @@ export const Platform: React.FC = () => {
       </div>
 
       <section aria-labelledby="platform-cta" className="pb-section">
-        <div className="site-container"><div className="glass-strong site-grid items-end gap-y-10 p-8 sm:p-14">
+        <div className="site-container"><div className="panel site-grid items-end gap-y-10 p-8 sm:p-14">
           <h2 id="platform-cta" className="col-span-full font-display text-display-l font-extrabold [text-wrap:balance] lg:col-span-8">
             Start with a scan of your own website.
           </h2>

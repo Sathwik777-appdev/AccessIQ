@@ -42,7 +42,7 @@ import {
   summarise,
 } from '../lib/score';
 
-// Chart chrome for the dark glass surface
+// Chart chrome for the dark panel surface
 const GRID = CHART.grid;
 const AXIS = CHART.axis;
 const TICK = CHART.tick;
@@ -79,7 +79,7 @@ const Panel: React.FC<{ title: string; subtitle?: string; className?: string; ch
   className = '',
   children,
 }) => (
-  <section className={`glass p-6 sm:p-7 ${className}`} aria-label={title}>
+  <section className={`panel p-6 sm:p-7 ${className}`} aria-label={title}>
     <h3 className="text-base font-bold text-ink">{title}</h3>
     {subtitle && <p className="mt-1 text-sm text-ink-3">{subtitle}</p>}
     <div className="mt-6">{children}</div>
@@ -135,7 +135,7 @@ const IssueItem: React.FC<{ v: ViolationData; index: number }> = ({ v, index }) 
   };
 
   return (
-    <li className="glass overflow-hidden">
+    <li className="panel overflow-hidden">
       <h4>
         <button
           type="button"
@@ -336,7 +336,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({ result, targetId
       )}
 
       {result.error && (
-        <p className="glass mt-6 border-sev-moderate/30 px-5 py-4 text-sm text-ink">
+        <p className="panel mt-6 border-sev-moderate/30 px-5 py-4 text-sm text-ink">
           <span className="font-semibold text-sev-moderate">Partial scan: </span>
           {result.error}
         </p>
@@ -344,8 +344,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({ result, targetId
 
       {/* Overview */}
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <section className="glass-strong relative overflow-hidden p-6 sm:p-8" aria-label="Score overview">
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-aqua/15 blur-3xl" aria-hidden="true" />
+        <section className="panel relative overflow-hidden p-6 sm:p-8" aria-label="Score overview">
           <div className="relative flex flex-col items-start gap-8 sm:flex-row sm:items-center">
             <ScoreRing score={summary.score} size={176} />
             <div className="min-w-0">
@@ -373,7 +372,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({ result, targetId
             { label: 'Critical + serious', value: summary.bySeverity.critical + summary.bySeverity.serious },
             { label: 'Scan time', value: `${(result.scanDurationMs / 1000).toFixed(1)}s` },
           ].map((s) => (
-            <div key={s.label} className="glass flex flex-col justify-between p-5 sm:p-6">
+            <div key={s.label} className="panel flex flex-col justify-between p-5 sm:p-6">
               <dt className="meta-label">{s.label}</dt>
               <dd className="mt-4 font-display text-display-m font-extrabold text-ink tabular-nums">{s.value}</dd>
             </div>
@@ -486,7 +485,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({ result, targetId
       {/* Table view of chart data */}
       <details className="mt-4 text-sm">
         <summary className="cursor-pointer text-ink-2 hover:text-ink">Show chart data as a table</summary>
-        <div className="glass mt-3 overflow-x-auto p-5">
+        <div className="panel mt-3 overflow-x-auto p-5">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Chart data</caption>
             <thead className="text-ink-3">
@@ -565,7 +564,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({ result, targetId
         </p>
 
         {filtered.length === 0 ? (
-          <div className="glass mt-6 p-10 text-center">
+          <div className="panel mt-6 p-10 text-center">
             <p className="font-semibold text-ink">{summary.rulesFailed === 0 ? 'No issues found.' : 'No issues match your filters.'}</p>
             {summary.rulesFailed > 0 && (
               <button

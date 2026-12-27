@@ -6,7 +6,6 @@ import { ButtonLink } from '../components/ButtonLink';
 import { Reveal } from '../components/Reveal';
 import { STANDARDS } from '../content';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { AccentCanvas } from '../three/AccentCanvas';
 
 const PRINCIPLES = [
   {
@@ -62,12 +61,11 @@ export const Standards: React.FC = () => {
 
   return (
     <>
-      <div className="theme-navy navy-band -mt-[72px] pt-[72px]" data-nav-theme="navy">
-      <header className="site-container pb-section pt-12 lg:pt-20">
-        <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+      <header className="site-container pb-16 pt-12 lg:pt-20">
+        <div>
           <div>
             <p className="meta-label">Standards guide</p>
-            <h1 className="mt-8 font-display text-display-xl font-extrabold text-ink">
+            <h1 className="mt-8 font-display text-display-l font-extrabold text-ink">
               The rules, <span className="text-gradient">in plain language.</span>
             </h1>
             <p className="mt-8 max-w-measure text-lead text-ink-2">
@@ -75,20 +73,11 @@ export const Standards: React.FC = () => {
               and what automated testing can and can’t tell you.
             </p>
           </div>
-          <figure className="order-first lg:order-none">
-            <AccentCanvas variant="principles" className="mx-auto h-72 max-w-xl sm:h-96 lg:h-[30rem]" />
-            <figcaption className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3" aria-hidden="true">
-              {[['#2DE0CF', 'Perceivable'], ['#5B9BFF', 'Operable'], ['#8B7CFF', 'Understandable'], ['#E9E36B', 'Robust']].map(([c, n]) => (
-                <span key={n} className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />{n}</span>
-              ))}
-            </figcaption>
-          </figure>
         </div>
         <p className="mt-12 border-l-2 border-signal pl-4 text-sm text-ink-2">
           This guide is a summary for orientation, not legal advice. Always refer to the official text of each standard.
         </p>
       </header>
-      </div>
 
       {/* POUR */}
       <section aria-labelledby="pour-title" className="py-section">
@@ -103,7 +92,7 @@ export const Standards: React.FC = () => {
           />
           <ol className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRINCIPLES.map((p, i) => (
-              <Reveal as="li" key={p.name} delay={i * 80} className="glass glass-hover p-6 sm:p-8">
+              <Reveal as="li" key={p.name} delay={i * 80} className="panel panel-hover p-6 sm:p-8">
                 <span className="font-display text-[5rem] font-extrabold leading-none text-aqua" aria-hidden="true">
                   {p.letter}
                 </span>
@@ -180,7 +169,7 @@ export const Standards: React.FC = () => {
             { title: 'Automated audits reliably catch', items: AUTOMATION.catches, tone: 'text-verdict-pass' },
             { title: 'Still needs a person', items: AUTOMATION.needsPeople, tone: 'text-signal' },
           ].map((col) => (
-            <div key={col.title} className="glass p-6 sm:p-10">
+            <div key={col.title} className="panel p-6 sm:p-10">
               <h3 className="font-display text-display-s font-extrabold text-ink">{col.title}</h3>
               <ul className="mt-8">
                 {col.items.map((item) => (
