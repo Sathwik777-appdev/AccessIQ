@@ -6,6 +6,10 @@
 export const CONTACT_EMAIL =
   (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || 'contact@yugnext-ai.com';
 
+/** The company that builds AccessIQ, shown in the footer. */
+export const COMPANY_NAME = 'Yugnext-AI';
+export const COMPANY_URL = 'https://www.yugnext-ai.com';
+
 export const PRIMARY_NAV = [
   { to: '/platform', label: 'Platform' },
   { to: '/standards', label: 'Standards' },
