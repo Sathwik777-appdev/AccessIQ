@@ -162,8 +162,8 @@ export const IndiaVectorMap: React.FC<IndiaVectorMapProps> = ({
         className="absolute inset-0 pointer-events-none opacity-25"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 70%), linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px)",
-          backgroundSize: "100% 100%, 40px 40px, 40px 40px",
+            "radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 70%)",
+          backgroundSize: "100% 100%",
         }}
       />
 

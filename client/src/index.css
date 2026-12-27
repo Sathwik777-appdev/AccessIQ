@@ -353,19 +353,9 @@
     radial-gradient(46rem 32rem at 90% 10%, rgb(59 130 246 / 0.2), transparent 60%),
     rgb(var(--paper));
 }
-.navy-band::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 50% 0%, black 25%, transparent 80%);
-}
 }
 
-/* Backdrop for light sections: soft blue light + hairline grid */
+/* Backdrop for light sections: soft blue light */
 .site-aurora {
   position: fixed;
   inset: 0;
@@ -377,15 +367,6 @@
     radial-gradient(50rem 36rem at 95% 5%, rgb(20 140 255 / 0.10), transparent 60%),
     radial-gradient(46rem 40rem at 60% 110%, rgb(91 75 219 / 0.07), transparent 60%),
     rgb(var(--paper));
-}
-.site-aurora::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(rgb(10 22 52 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(10 22 52 / 0.045) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 75%);
 }
 .site-orb {
   position: absolute;
