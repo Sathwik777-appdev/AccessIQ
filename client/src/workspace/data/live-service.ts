@@ -15,16 +15,44 @@ export class UnauthorizedError extends Error {
   }
 }
 
+/** Shown when the API can't be reached at all, instead of the browser's own "Load failed". */
+export const SERVER_UNREACHABLE =
+  'Couldn’t reach the AccessIQ server. It may be starting up after a quiet spell, so wait a few seconds and try again.';
+
+// The server sleeps when idle and takes a few seconds to wake, during which requests fail or
+// return a gateway error. Retry those (and only those) with backoff: about 15 seconds in all.
+const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
+// Vercel tags errors from its own gateway (not from AccessIQ) with an x-vercel-error header
+const isWakingResponse = (res: Response) =>
+  res.status === 502 || res.status === 503 || res.status === 504 || (res.status >= 500 && res.headers.has('x-vercel-error'));
+
+async function send(path: string, init: RequestInit | undefined, token: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    let res: Response | null = null;
+    try {
+      res = await fetch(`${API_BASE}/site-scans${path}`, {
+        ...init,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init?.headers },
+      });
+    } catch {
+      // network failure: the server is unreachable or restarting
+    }
+    if (res && !isWakingResponse(res)) return res;
+    if (attempt >= RETRY_DELAYS_MS.length) {
+      if (res) return res;
+      throw new Error(SERVER_UNREACHABLE);
+    }
+    await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
   if (!token) throw new UnauthorizedError();
-  const res = await fetch(`${API_BASE}/site-scans${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...init?.headers },
-  });
+  const res = await send(path, init, token);
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
+    let message = isWakingResponse(res) ? SERVER_UNREACHABLE : `Request failed (${res.status})`;
     try {
       const body = await res.json();
       if (typeof body.error === 'string') message = body.error;
