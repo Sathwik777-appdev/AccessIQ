@@ -23,9 +23,12 @@ export function getAuth(): Promise<GoTrueClient> {
   client ??= import('@supabase/auth-js').then(({ GoTrueClient }) => {
     // same storage key supabase-js uses, so sessions carry over if the full SDK is adopted later
     const ref = new URL(url).hostname.split('.')[0];
+    // New publishable keys (sb_publishable_…) aren't JWTs and are rejected as a Bearer token, so they
+    // go only in the apikey header. Legacy anon keys are JWTs and are also sent as Authorization.
+    const isJwt = key.split('.').length === 3;
     return new GoTrueClient({
       url: `${url}/auth/v1`,
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers: isJwt ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key },
       storageKey: `sb-${ref}-auth-token`,
       autoRefreshToken: true,
       persistSession: true,

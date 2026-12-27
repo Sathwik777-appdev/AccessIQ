@@ -15,7 +15,7 @@ export default function Login() {
   const location = useLocation();
   const from = (location.state as LocationState | null)?.from;
   // Return to the exact page, including a pending scan URL in the query string
-  const fromPath = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/dashboard';
+  const fromPath = from?.pathname ? `${from.pathname}${from.search ?? ''}` : '/app';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
