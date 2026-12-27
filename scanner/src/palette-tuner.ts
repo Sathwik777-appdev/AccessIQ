@@ -6,8 +6,11 @@ import { AccessiblePalettePair, PaletteTunerReport } from '@accessiq/types';
 export function parseColorToRgb(colorStr: string): [number, number, number] {
   const clean = colorStr.trim().toLowerCase();
   
-  if (clean.startsWith('#')) {
-    const hex = clean.slice(1);
+  const clamp = (n: number) => Math.max(0, Math.min(255, n));
+
+  const hexMatch = clean.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  if (hexMatch) {
+    const hex = hexMatch[1];
     if (hex.length === 3) {
       return [
         parseInt(hex[0] + hex[0], 16),
@@ -15,21 +18,20 @@ export function parseColorToRgb(colorStr: string): [number, number, number] {
         parseInt(hex[2] + hex[2], 16),
       ];
     }
-    if (hex.length === 6) {
-      return [
-        parseInt(hex.slice(0, 2), 16),
-        parseInt(hex.slice(2, 4), 16),
-        parseInt(hex.slice(4, 6), 16),
-      ];
-    }
+    return [
+      parseInt(hex.slice(0, 2), 16),
+      parseInt(hex.slice(2, 4), 16),
+      parseInt(hex.slice(4, 6), 16),
+    ];
   }
 
-  const rgbMatch = clean.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  // Supports rgb(1, 2, 3), rgba(1, 2, 3, 0.5) and rgb(1 2 3)
+  const rgbMatch = clean.match(/^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/);
   if (rgbMatch) {
     return [
-      parseInt(rgbMatch[1], 10),
-      parseInt(rgbMatch[2], 10),
-      parseInt(rgbMatch[3], 10),
+      clamp(parseInt(rgbMatch[1], 10)),
+      clamp(parseInt(rgbMatch[2], 10)),
+      clamp(parseInt(rgbMatch[3], 10)),
     ];
   }
 
@@ -78,7 +80,7 @@ export function adjustToTargetContrast(
   let [r, g, b] = [...fg];
   const shouldDarken = fgLum < bgLum; // If fg is darker than bg, make fg even darker, else lighten it
 
-  let step = shouldDarken ? -2 : 2;
+  const step = shouldDarken ? -2 : 2;
   let iterations = 0;
 
   while (iterations < 128) {
@@ -124,7 +126,9 @@ export function tunePaletteForContrast(
     const { adjustedFg, achievedRatio } = adjustToTargetContrast(fgRgb, bgRgb, 4.5);
     const suggestedFgHex = rgbToHex(...adjustedFg);
     const bgHex = rgbToHex(...bgRgb);
-    const varName = `--accessiq-color-${pair.label || `pair-${idx + 1}`}`;
+    // Sanitize label so it can't break out of the generated CSS
+    const safeLabel = (pair.label || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    const varName = `--accessiq-color-${safeLabel || `pair-${idx + 1}`}`;
 
     contrastPairs.push({
       originalForeground: rgbToHex(...fgRgb),

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Download, Printer, ArrowLeft, Loader2, AlertCircle, Layers, FileText, Shield, Award, Play, AlertTriangle, Keyboard, Palette, Network, Languages } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
@@ -13,6 +13,7 @@ import { PaletteTunerModal } from '../components/PaletteTunerModal';
 import { DomainCrawlModal } from '../components/DomainCrawlModal';
 import { IndicLanguageModal } from '../components/IndicLanguageModal';
 import { useToast } from '../components/Toast';
+import { getErrorMessage, escapeCsvCell } from '../lib/sanitize-url';
 
 export const SiteDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +38,16 @@ export const SiteDetail: React.FC = () => {
   const [paletteModalOpen, setPaletteModalOpen] = useState(false);
   const [crawlModalOpen, setCrawlModalOpen] = useState(false);
   const [indicModalOpen, setIndicModalOpen] = useState(false);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+    };
+  }, []);
 
   const fetchDetail = useCallback(async () => {
     try {
@@ -54,8 +65,8 @@ export const SiteDetail: React.FC = () => {
       } else {
         setScanResult(null);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load details');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to load details'));
     } finally {
       setLoading(false);
     }
@@ -72,29 +83,37 @@ export const SiteDetail: React.FC = () => {
       showToast('Launching headless Playwright Chromium scan on target...', 'info');
       const { jobId } = await api.triggerScan(id);
 
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+
       const pollInterval = setInterval(async () => {
         try {
           const status = await api.pollScanStatus(jobId);
           if (status.status === 'completed') {
             clearInterval(pollInterval);
+            pollIntervalRef.current = null;
             setIsScanning(false);
             showToast('Audit complete! Results updated with fresh scan.', 'success');
             await fetchDetail();
           } else if (status.status === 'failed') {
             clearInterval(pollInterval);
+            pollIntervalRef.current = null;
             setIsScanning(false);
             showToast(status.error || 'Audit scan failed. Check engine connectivity.', 'error');
             await fetchDetail();
           }
-        } catch (pollErr: any) {
+        } catch (pollErr: unknown) {
           clearInterval(pollInterval);
+          pollIntervalRef.current = null;
           setIsScanning(false);
-          showToast(pollErr.message || 'Error checking audit status', 'error');
+          showToast(getErrorMessage(pollErr, 'Error checking audit status'), 'error');
         }
       }, 2000);
-    } catch (err: any) {
+      pollIntervalRef.current = pollInterval;
+    } catch (err: unknown) {
       setIsScanning(false);
-      showToast(err.message || 'Failed to trigger audit scan', 'error');
+      showToast(getErrorMessage(err, 'Failed to trigger audit scan'), 'error');
     }
   };
 
@@ -105,8 +124,8 @@ export const SiteDetail: React.FC = () => {
         setKeyboardLoading(true);
         const rep = await api.runKeyboardAudit(targetUrl);
         setKeyboardReport(rep);
-      } catch (err: any) {
-        showToast(err.message || 'Keyboard trace failed', 'error');
+      } catch (err: unknown) {
+        showToast(getErrorMessage(err, 'Keyboard trace failed'), 'error');
       } finally {
         setKeyboardLoading(false);
       }
@@ -120,8 +139,8 @@ export const SiteDetail: React.FC = () => {
       const rep = await api.runKeyboardAudit(targetUrl);
       setKeyboardReport(rep);
       showToast('Keyboard focus traversal refreshed!', 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Keyboard trace failed', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Keyboard trace failed'), 'error');
     } finally {
       setKeyboardLoading(false);
     }
@@ -145,36 +164,37 @@ export const SiteDetail: React.FC = () => {
     if (!scanResult) return;
     const headers = ['Rule ID', 'Severity', 'Principle', 'WCAG Criterion', 'GIGW Checkpoint', 'Affected Elements', 'Selector', 'Description'];
     const rows = scanResult.violations.map((v) => [
-      v.ruleId,
-      v.severity,
-      v.principle || '',
-      v.wcagCriterion,
-      v.gigwCheckpoint || '',
+      escapeCsvCell(v.ruleId),
+      escapeCsvCell(v.severity),
+      escapeCsvCell(v.principle || ''),
+      escapeCsvCell(v.wcagCriterion),
+      escapeCsvCell(v.gigwCheckpoint || ''),
       v.nodeCount || 1,
-      `"${(v.selector || '').replace(/"/g, '""')}"`,
-      `"${(v.description || '').replace(/"/g, '""')}"`,
+      escapeCsvCell(v.selector || ''),
+      escapeCsvCell(v.description || ''),
     ]);
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `accessiq-audit-${scanResult.siteName.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `accessiq-audit-${scanResult.siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
+    window.URL.revokeObjectURL(url);
   };
 
   if (loading) {
     return (
       <div className="p-12 flex flex-col items-center justify-center">
         <Loader2 className="animate-spin text-primary-600 w-8 h-8 mb-2" />
-        <p className="text-sm text-gray-500">Loading audit details...</p>
+        <p className="text-sm text-slate-500">Loading audit details...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6 max-w-7xl mx-auto">
+      <div className="py-12">
         <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center">
           <AlertCircle className="mr-2 h-5 w-5 flex-shrink-0" />
           <span>{error}</span>
@@ -219,13 +239,13 @@ export const SiteDetail: React.FC = () => {
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <Link to="/sites" className="inline-flex items-center text-sm font-medium text-primary-600 hover:text-primary-800">
-        <ArrowLeft size={16} className="mr-1" /> Back to Sites
+    <div className="space-y-6">
+      <Link to="/sites" className="btn-ghost btn-sm -ml-2">
+        <ArrowLeft size={15} /> Back to portals
       </Link>
 
       {/* Header */}
-      <div className="glass-card rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div className="surface p-6 sm:p-7 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 animate-fade-up">
         <div className="flex items-center gap-5">
           {scanResult && !isFailedScan && (
             <div className="hidden sm:block flex-shrink-0">
@@ -234,7 +254,7 @@ export const SiteDetail: React.FC = () => {
           )}
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{targetName || 'Site Detail'}</h1>
+              <h1 className="page-title">{targetName || 'Site Detail'}</h1>
               {scanResult && (
                 <span className={`sm:hidden text-xs font-bold px-2.5 py-0.5 rounded-full ${
                   isFailedScan ? 'bg-amber-100 text-amber-800' : 'bg-primary-100 text-primary-800'
@@ -295,10 +315,10 @@ export const SiteDetail: React.FC = () => {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center px-3.5 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:ring-2 focus:ring-primary-500"
+            className="inline-flex items-center px-3.5 py-2 border border-slate-300 shadow-sm text-sm font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 focus:ring-2 focus:ring-primary-500"
             disabled={!scanResult}
           >
-            <Printer size={16} className="mr-2 text-gray-500" /> Print
+            <Printer size={16} className="mr-2 text-slate-500" /> Print
           </button>
           <button
             type="button"
@@ -393,10 +413,10 @@ export const SiteDetail: React.FC = () => {
       )}
 
       {!scanResult ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-gray-200 shadow-sm">
-          <AlertCircle className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-          <h3 className="text-lg font-bold text-gray-900">No Scans Recorded</h3>
-          <p className="mt-2 text-sm text-gray-500 max-w-md mx-auto mb-6">
+        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-sm">
+          <AlertCircle className="mx-auto h-12 w-12 text-slate-400 mb-4" />
+          <h3 className="text-lg font-bold text-slate-900">No Scans Recorded</h3>
+          <p className="mt-2 text-sm text-slate-500 max-w-md mx-auto mb-6">
             This target has not been audited yet. Launch a headless Chromium audit to evaluate WCAG 2.2 and GIGW 3.0 compliance.
           </p>
           <button
@@ -505,7 +525,7 @@ export const SiteDetail: React.FC = () => {
                                 {label}
                               </div>
                               <div className="space-y-1">
-                                {payload.map((entry: any, i: number) => (
+                                {payload.map((entry, i: number) => (
                                   <div key={i} className="flex items-center justify-between gap-3">
                                     <span className="flex items-center gap-1.5 font-medium" style={{ color: entry.color }}>
                                       <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
@@ -598,10 +618,10 @@ export const SiteDetail: React.FC = () => {
               {violationsByPrinciple.map((group) => {
                 if (group.violations.length === 0) return null;
                 return (
-                  <div key={group.principle} className="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+                  <div key={group.principle} className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">
                     <div className="flex items-center gap-2 mb-3">
                       <Layers className="h-4 w-4 text-primary-600" />
-                      <h4 className="font-semibold text-gray-900 text-sm uppercase tracking-wide">
+                      <h4 className="font-semibold text-slate-900 text-sm uppercase tracking-wide">
                         {group.principle} ({group.violations.length})
                       </h4>
                     </div>
@@ -615,7 +635,7 @@ export const SiteDetail: React.FC = () => {
               })}
 
               {filteredViolations.length === 0 && (
-                <div className="py-12 text-center text-gray-500">
+                <div className="py-12 text-center text-slate-500">
                   {scanResult.violations.length === 0
                     ? '🎉 Outstanding! Zero accessibility violations were detected for this site.'
                     : 'No violations match your current filters.'}

@@ -60,6 +60,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
         description: string;
         helpUrl: string;
         remediation: string | null;
+        htmlSnippet: string | null;
         suggestedFixSnippet: string | null;
         userImpact: string | null;
         effort: string | null;
@@ -98,6 +99,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
           description: v.description,
           helpUrl: v.helpUrl,
           remediation: v.remediation,
+          htmlSnippet: v.htmlSnippet || null,
           suggestedFixSnippet: v.suggestedFixSnippet,
           userImpact: v.userImpact,
           effort: v.effort,
@@ -121,6 +123,7 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
         description: r.description,
         helpUrl: r.helpUrl,
         remediation: r.remediation,
+        htmlSnippet: r.htmlSnippet,
         suggestedFixSnippet: r.suggestedFixSnippet,
         userImpact: r.userImpact,
         effort: r.effort,

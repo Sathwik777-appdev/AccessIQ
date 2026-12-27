@@ -28,7 +28,7 @@ Accessibility isn't optional — it's a legal requirement for government website
 │   /client    │   /server    │    /scanner      │   /types        │
 │  React+Vite  │  Express API │  Playwright +    │  Shared TS      │
 │  Tailwind    │  Prisma/     │  axe-core        │  interfaces     │
-│  Recharts    │  SQLite      │                  │                 │
+│  Recharts    │  Supabase    │                  │                 │
 ├──────────────┴──────────────┴─────────────────┴─────────────────┤
 │                        /demo-pages                               │
 │            before.html (violations) → after.html (fixed)         │
@@ -38,7 +38,7 @@ Accessibility isn't optional — it's a legal requirement for government website
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
 | **Frontend** | React 18, Vite, TypeScript, Tailwind CSS, Recharts | Dashboard, violation explorer, comparison views |
-| **Backend** | Express, TypeScript, Prisma, SQLite | REST API, scan job management, data storage |
+| **Backend** | Express, TypeScript, Prisma, Supabase (Postgres + Auth) | REST API, scan job management, data storage, sign-in |
 | **Scanner** | Playwright, @axe-core/playwright | Headless browser accessibility scanning |
 | **Types** | TypeScript interfaces | Shared data contracts across all packages |
 | **Demo Pages** | Static HTML | Controlled before/after remediation proof |
@@ -59,9 +59,12 @@ git clone <repo-url> && cd AccessIQ
 # Install all workspace dependencies
 npm install
 
-# Set up the database
+# Configure Supabase (database + sign-in): fill in DATABASE_URL, DIRECT_URL,
+# SUPABASE_URL, VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY from your Supabase project
 cp .env.example .env
-cd server && npx prisma generate && npx prisma db push && cd ..
+
+# Create the tables (RLS is enabled on every table) and seed scan targets
+cd server && npx prisma generate && npx prisma migrate deploy && npm run db:seed && cd ..
 
 # Start development servers (in separate terminals)
 npm run dev:server    # API on http://localhost:3001
@@ -79,6 +82,16 @@ curl http://localhost:3001/api/health
 open http://localhost:3001/demo/before.html
 open http://localhost:3001/demo/after.html
 ```
+
+### Deployment
+
+| Piece | Host | What to set |
+|-------|------|-------------|
+| Database + sign-in | **Supabase** | Create a project. Under Authentication, choose whether people can sign up and whether email confirmation is required. |
+| Scanner API | **Render** (`render.yaml`, `Dockerfile`) | `DATABASE_URL` (transaction pooler, port 6543, `?pgbouncer=true`), `DIRECT_URL` (session pooler or direct, port 5432), `SUPABASE_URL`, `CLIENT_ORIGIN`, and `SUPABASE_JWT_SECRET` only if the project uses the legacy JWT secret. Migrations run on every start. |
+| Website | **Vercel** | `VITE_API_URL` (the Render URL), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. These are read at build time, so redeploy after changing them. |
+
+The scanner needs a long-running server with headless Chromium, which is why it runs on Render rather than as a Supabase Edge Function. Every table has Row Level Security enabled with no policies, so the browser key can't read the database directly; all data goes through the API, which checks each request's Supabase access token.
 
 ### Run a Scan
 
@@ -118,12 +131,11 @@ The mapping table is maintained in `types/src/wcag-mapping.ts` and covers the ~5
 ```
 AccessIQ/
 ├── client/              # React frontend (Vite + Tailwind)
-├── server/              # Express API + Prisma/SQLite
+├── server/              # Express API + Prisma (Supabase Postgres)
 ├── scanner/             # Playwright + axe-core engine
 ├── types/               # Shared TypeScript interfaces
 ├── demo-pages/          # Before/after remediation HTML
 ├── docs/                # Methodology + findings
-├── data/                # SQLite database (gitignored)
 └── .github/workflows/   # CI accessibility checks
 ```
 

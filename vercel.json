@@ -1,20 +1,43 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build -w types && npm run build -w client",
-  "outputDirectory": "client/dist",
-  "framework": "vite",
+  "services": {
+    "frontend": {
+      "root": "client",
+      "framework": "vite",
+      "installCommand": "cd .. && npm ci",
+      "buildCommand": "cd .. && npm run build -w types && npm run build -w client",
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
+    },
+    "backend": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://accessiq-u4cigcxmea-el.a.run.app/api/$1"
+      "destination": {
+        "service": "backend"
+      }
     },
     {
       "source": "/demo/(.*)",
-      "destination": "https://accessiq-u4cigcxmea-el.a.run.app/demo/$1"
+      "destination": {
+        "service": "backend"
+      }
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": {
+        "service": "frontend"
+      }
     }
   ]
 }

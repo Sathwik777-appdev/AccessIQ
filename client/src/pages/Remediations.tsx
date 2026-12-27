@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -21,18 +19,21 @@ import {
 import { api, RemediationItem, RemediationsResponse } from '../services/api';
 import { SeverityBadge } from '../components/SeverityBadge';
 import { useLanguage } from '../context/LanguageContext';
+import { sanitizeUrl, escapeCsvCell, getErrorMessage } from '../lib/sanitize-url';
 
-function BeforeAfterDiff({ 
-   
-  brokenHtml, 
-  fixedHtml, 
-  onCopy, 
+function buildSandboxedPreviewDoc(snippet: string): string {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>body{margin:0;padding:8px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#0f172a;background:#fff;}img{max-width:100%;height:auto;}</style></head><body>${snippet}</body></html>`;
+}
+
+function BeforeAfterDiff({
+  brokenHtml,
+  fixedHtml,
+  onCopy,
   onDownload,
-  copied 
-}: { 
-  ruleId: string; 
-  brokenHtml: string; 
-  fixedHtml: string; 
+  copied,
+}: {
+  brokenHtml: string;
+  fixedHtml: string;
   onCopy: () => void;
   onDownload: () => void;
   copied: boolean;
@@ -134,24 +135,28 @@ function BeforeAfterDiff({
         )}
       </div>
 
-      {/* Visual Previews */}
+      {/* Visual Previews (rendered in fully sandboxed iframes with scripts & origin disabled) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-rose-200 bg-white/50 backdrop-blur overflow-hidden shadow-sm p-4">
           <div className="text-xs font-bold text-rose-800 mb-3 uppercase tracking-wider flex items-center gap-1.5">
             <AlertTriangle size={14} /> Broken Widget
           </div>
-          <div 
-            className="p-4 rounded-xl bg-white border border-rose-100 shadow-inner"
-            dangerouslySetInnerHTML={{ __html: brokenHtml.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') }}
+          <iframe
+            title="Broken HTML snippet preview"
+            sandbox=""
+            srcDoc={buildSandboxedPreviewDoc(brokenHtml)}
+            className="w-full h-28 rounded-xl bg-white border border-rose-100 shadow-inner"
           />
         </div>
         <div className="rounded-2xl border border-emerald-200 bg-white/50 backdrop-blur overflow-hidden shadow-sm p-4">
           <div className="text-xs font-bold text-emerald-800 mb-3 uppercase tracking-wider flex items-center gap-1.5">
             <CheckCircle2 size={14} /> Fixed Widget
           </div>
-          <div 
-            className="p-4 rounded-xl bg-white border border-emerald-100 shadow-inner"
-            dangerouslySetInnerHTML={{ __html: fixedHtml.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') }}
+          <iframe
+            title="Fixed HTML snippet preview"
+            sandbox=""
+            srcDoc={buildSandboxedPreviewDoc(fixedHtml)}
+            className="w-full h-28 rounded-xl bg-white border border-emerald-100 shadow-inner"
           />
         </div>
       </div>
@@ -186,8 +191,8 @@ export default function Remediations() {
       setError(null);
       const res = await api.fetchRemediations();
       setData(res);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load remediations data');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to load remediations data'));
     } finally {
       setLoading(false);
     }
@@ -229,16 +234,16 @@ export default function Remediations() {
 
     const rows = filteredRemediations.map((r, idx) => [
       idx + 1,
-      `"${r.ruleId}"`,
-      `"${r.wcagCriterion}"`,
-      `"${r.wcagCriterionName.replace(/"/g, '""')}"`,
-      r.severity,
-      r.principle,
-      `"${r.effort || 'Moderate'}"`,
+      escapeCsvCell(r.ruleId),
+      escapeCsvCell(r.wcagCriterion),
+      escapeCsvCell(r.wcagCriterionName),
+      escapeCsvCell(r.severity),
+      escapeCsvCell(r.principle),
+      escapeCsvCell(r.effort || 'Moderate'),
       r.affectedPortalCount,
       r.totalNodeCount,
-      `"${r.affectedPortals.map((p) => p.siteName).join(', ')}"`,
-      `"${(r.remediation || '').replace(/"/g, '""')}"`,
+      escapeCsvCell(r.affectedPortals.map((p) => p.siteName).join(', ')),
+      escapeCsvCell(r.remediation || ''),
     ]);
 
     const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
@@ -288,7 +293,7 @@ export default function Remediations() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-7xl mx-auto space-y-6 animate-pulse">
+      <div className="space-y-6 animate-pulse">
         <div className="h-10 bg-slate-200 rounded-lg w-1/3" />
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -302,7 +307,7 @@ export default function Remediations() {
 
   if (error) {
     return (
-      <div className="p-6 max-w-7xl mx-auto">
+      <div>
         <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-4">
           <AlertTriangle className="text-rose-500 mt-0.5 flex-shrink-0" size={24} />
           <div>
@@ -321,18 +326,15 @@ export default function Remediations() {
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Page Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200/80 animate-fade-up">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold mb-2">
-            <Wrench size={13} />
-            <span>Deterministic Engineering Fix Engine</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <p className="page-eyebrow mb-2"><Wrench size={13} aria-hidden="true" /> Remediation</p>
+          <h1 className="page-title">
             {language === 'kn' ? 'ಅನುಸರಣಾ ಪರಿಹಾರ ಕ್ರಿಯಾ ಯೋಜನೆ' : 'Remediation Action Center'}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="page-subtitle">
             {language === 'kn'
               ? 'ಎಲ್ಲಾ ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್‌ಗಳಲ್ಲಿನ ವೈಫಲ್ಯಗಳನ್ನು ಸರಿಪಡಿಸಲು ಕೋಡ್ ಪರಿಹಾರಗಳು ಮತ್ತು ಪ್ರಾಮುಖ್ಯತೆಯ ಶ್ರೇಣಿ'
               : 'Prioritized technical blueprints, copyable code fixes, and git patch diffs across monitored portals.'}
@@ -344,7 +346,7 @@ export default function Remediations() {
             type="button"
             onClick={handleExportCSV}
             disabled={filteredRemediations.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+            className="btn-secondary"
             title="Export filtered remediation tasks as CSV"
           >
             <Download size={16} />
@@ -352,7 +354,7 @@ export default function Remediations() {
           </button>
           <Link
             to="/compare"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-primary-600 hover:bg-primary-700 text-white shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="btn-primary"
           >
             <span>Compare Before / After</span>
             <ArrowRight size={16} />
@@ -552,7 +554,7 @@ export default function Remediations() {
                       </div>
 
                       <a
-                        href={rule.helpUrl}
+                        href={sanitizeUrl(rule.helpUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-bold text-primary-600 hover:text-primary-800"
@@ -590,8 +592,7 @@ export default function Remediations() {
 
                   {/* Standardized Code Fix Box or Diff Viewer */}
                   {rule.htmlSnippet && rule.suggestedFixSnippet ? (
-                    <BeforeAfterDiff 
-                      ruleId={rule.ruleId}
+                    <BeforeAfterDiff
                       brokenHtml={rule.htmlSnippet}
                       fixedHtml={rule.suggestedFixSnippet}
                       onCopy={() => handleCopyCode(rule.ruleId, rule.suggestedFixSnippet!)}

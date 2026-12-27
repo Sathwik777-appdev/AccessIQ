@@ -3,14 +3,13 @@ import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { validate } from '../middleware/validation';
 import { AppError } from '../middleware/error-handler';
+import { publicUrlSchema } from '../lib/url-validator';
 
 const router = Router();
 
-import { publicUrlSchema } from '../lib/url-validator';
-
 const createTargetSchema = z.object({
   url: publicUrlSchema,
-  siteName: z.string().min(1),
+  siteName: z.string().trim().min(1).max(200),
   siteType: z.enum([
     'central-govt',
     'state-govt',
@@ -19,14 +18,14 @@ const createTargetSchema = z.object({
     'international-benchmark',
     'demo-page',
   ]),
-  country: z.string().optional().default('India'),
+  country: z.string().trim().max(100).optional().default('India'),
 });
 
 // GET /api/targets — list all targets with latest scan summary
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const limit = Math.max(1, parseInt(req.query.limit as string) || 50);
-    const offset = Math.max(0, parseInt(req.query.offset as string) || 0);
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string, 10) || 50));
+    const offset = Math.max(0, parseInt(req.query.offset as string, 10) || 0);
 
     const targets = await prisma.scanTarget.findMany({
       take: limit,

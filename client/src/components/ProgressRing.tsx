@@ -6,6 +6,7 @@ interface ProgressRingProps {
   strokeWidth?: number;
   color?: string;
   backgroundColor?: string;
+  showLabel?: boolean;
 }
 
 export const ProgressRing: React.FC<ProgressRingProps> = ({
@@ -13,7 +14,8 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   size = 120,
   strokeWidth = 10,
   color = '#10b981', // emerald-500
-  backgroundColor = '#e5e7eb' // gray-200
+  backgroundColor = '#e5e7eb', // gray-200
+  showLabel = true,
 }) => {
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
@@ -45,9 +47,11 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           cy={size / 2}
         />
       </svg>
-      <div className="absolute flex flex-col items-center justify-center text-center">
-        <span className="text-2xl font-bold text-gray-700">{Math.round(clampedValue)}%</span>
-      </div>
+      {showLabel && (
+        <div className="absolute flex flex-col items-center justify-center text-center">
+          <span className="text-2xl font-bold text-slate-700">{Math.round(clampedValue)}%</span>
+        </div>
+      )}
     </div>
   );
 };

@@ -64,6 +64,10 @@ export interface ScanResult {
   lighthouseScore?: number | null;
   scanDurationMs: number;
   error?: string | null;
+  /** document.title of the scanned page */
+  pageTitle?: string | null;
+  /** Elements axe evaluated (passes + violations + incomplete nodes) */
+  elementsTested?: number;
 }
 
 /**
@@ -88,6 +92,12 @@ export interface Violation {
   userImpact?: string | null; // Explanation of how users with disabilities are impacted
   effort?: 'Quick Fix (<15m)' | 'Moderate (30m-1h)' | 'Architectural (2h+)' | null;
   wcagLevel?: 'A' | 'AA' | 'AAA' | null;
+  /** axe-core's short rule title, e.g. "Images must have alternative text" */
+  help?: string;
+  /** axe-core tags (wcag2a, wcag143, best-practice …) */
+  tags?: string[];
+  /** Every failing element (capped), not just the first */
+  nodes?: { selector: string; html: string }[];
 }
 
 /**

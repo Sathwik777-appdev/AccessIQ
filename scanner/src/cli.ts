@@ -4,7 +4,6 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import Table from 'cli-table3';
 import { scanUrl, ScanOptions } from './scan';
-import { SiteType } from '@accessiq/types';
 
 const program = new Command();
 
@@ -44,6 +43,8 @@ program
       wcagVersion: opts.wcag as '2.1' | '2.2',
       conformanceTarget: opts.level as 'A' | 'AA',
       timeout: parseInt(opts.timeout, 10),
+      // The CLI is run by a local operator, so local files are fine to scan
+      allowFileUrls: true,
     };
 
     const startTime = Date.now();

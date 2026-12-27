@@ -1,5 +1,32 @@
-import { Page } from 'playwright';
+import { Browser, BrowserContext, Page, chromium } from 'playwright';
 import { IndicLanguageReport } from '@accessiq/types';
+import { assertPublicUrl, assertSafeNavigation, installNetworkGuard } from './url-safety';
+
+/**
+ * Loads a URL in a sandboxed (SSRF-guarded) browser context and runs the
+ * GIGW 3.0 Indic/Kannada language compliance checks against it.
+ */
+export async function runIndicAudit(
+  url: string,
+  options: { timeout?: number; browser?: Browser } = {},
+): Promise<IndicLanguageReport> {
+  await assertPublicUrl(url);
+  let ownBrowser: Browser | null = null;
+  let context: BrowserContext | null = null;
+  const browser = options.browser || (ownBrowser = await chromium.launch({ headless: true }));
+  try {
+    context = await browser.newContext({ serviceWorkers: 'block' });
+    await installNetworkGuard(context);
+    const page = await context.newPage();
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: options.timeout || 25000 });
+    await assertSafeNavigation(page, response);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    return await validateIndicAndKannadaCompliance(page);
+  } finally {
+    if (context) await context.close().catch(() => {});
+    if (ownBrowser) await ownBrowser.close().catch(() => {});
+  }
+}
 
 export async function validateIndicAndKannadaCompliance(page: Page): Promise<IndicLanguageReport> {
   return await page.evaluate(() => {

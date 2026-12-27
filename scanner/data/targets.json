@@ -1,0 +1,98 @@
+[
+  {
+    "url": "https://india.gov.in",
+    "siteName": "National Portal of India",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://digitalindia.gov.in",
+    "siteName": "Digital India",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://www.mygov.in",
+    "siteName": "MyGov India",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://eprocure.gov.in/eprocure/app",
+    "siteName": "Government e-Procurement",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://incometaxindia.gov.in",
+    "siteName": "Income Tax India",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://www.irctc.co.in",
+    "siteName": "IRCTC",
+    "siteType": "psu",
+    "country": "India"
+  },
+  {
+    "url": "https://www.uidai.gov.in",
+    "siteName": "UIDAI (Aadhaar)",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://www.passportindia.gov.in",
+    "siteName": "Passport Seva",
+    "siteType": "central-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://www.mcdonline.nic.in",
+    "siteName": "MCD Online",
+    "siteType": "municipal",
+    "country": "India"
+  },
+  {
+    "url": "https://bbmp.gov.in",
+    "siteName": "BBMP Bengaluru",
+    "siteType": "municipal",
+    "country": "India"
+  },
+  {
+    "url": "https://udupi.nic.in",
+    "siteName": "Udupi District Administration",
+    "siteType": "municipal",
+    "country": "India"
+  },
+  {
+    "url": "https://panchamitra.kar.nic.in",
+    "siteName": "Karnataka Gram Panchayats (Panchamitra)",
+    "siteType": "state-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://sevasindhu.karnataka.gov.in",
+    "siteName": "Seva Sindhu Citizen Services",
+    "siteType": "state-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://karnataka.gov.in",
+    "siteName": "Government of Karnataka",
+    "siteType": "state-govt",
+    "country": "India"
+  },
+  {
+    "url": "https://www.gov.uk",
+    "siteName": "GOV.UK",
+    "siteType": "international-benchmark",
+    "country": "United Kingdom"
+  },
+  {
+    "url": "https://www.usa.gov",
+    "siteName": "USA.gov",
+    "siteType": "international-benchmark",
+    "country": "United States"
+  }
+]

@@ -21,6 +21,7 @@ export default defineConfig({
           'vendor-recharts': ['recharts'],
           'vendor-icons': ['lucide-react'],
           'vendor-three': ['three'],
+          'vendor-motion': ['gsap', 'lenis'],
         },
       },
     },

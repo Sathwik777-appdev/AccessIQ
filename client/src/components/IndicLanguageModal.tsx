@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Languages, CheckCircle2, AlertTriangle, ShieldCheck, X, RefreshCw } from 'lucide-react';
 import { IndicLanguageReport, api } from '../services/api';
 import { useToast } from './Toast';
+import { getErrorMessage } from '../lib/sanitize-url';
 
 interface IndicLanguageModalProps {
   isOpen: boolean;
@@ -14,23 +15,23 @@ export const IndicLanguageModal: React.FC<IndicLanguageModalProps> = ({ isOpen, 
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<IndicLanguageReport | null>(null);
 
-  const fetchReport = async () => {
+  const fetchReport = useCallback(async () => {
     try {
       setLoading(true);
       const res = await api.checkIndicCompliance(targetUrl);
       setReport(res);
-    } catch (err: any) {
-      showToast(err.message || 'Indic language audit failed', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Indic language audit failed'), 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [targetUrl, showToast]);
 
   useEffect(() => {
     if (isOpen) {
       fetchReport();
     }
-  }, [isOpen]);
+  }, [isOpen, fetchReport]);
 
   if (!isOpen) return null;
 

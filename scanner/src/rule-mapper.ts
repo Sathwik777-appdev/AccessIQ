@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import {
   Violation,
   WcagPrinciple,
@@ -15,6 +15,7 @@ interface AxeViolationResult {
   id: string;
   impact?: 'critical' | 'serious' | 'moderate' | 'minor' | null;
   description: string;
+  help?: string;
   helpUrl: string;
   tags: string[];
   nodes: AxeNode[];
@@ -93,6 +94,9 @@ function lookupRuleMapping(ruleId: string) {
  * Each axe violation may affect multiple nodes, so we create one Violation
  * per unique rule rather than per node, and count affected nodes.
  */
+/** Cap on failing elements kept per rule, to bound payload size on very noisy pages. */
+const MAX_NODES_PER_RULE = 60;
+
 export function mapAxeViolation(
   axeViolation: AxeViolationResult,
   scanResultId: string,
@@ -111,16 +115,14 @@ export function mapAxeViolation(
 
   // Get the first node's selector and HTML for display, count all nodes
   const firstNode = axeViolation.nodes[0];
-  const selector = Array.isArray(firstNode?.target)
-    ? firstNode.target.flat(Infinity).join(' > ')
-    : typeof firstNode?.target === 'string'
-      ? firstNode.target
-      : 'unknown';
+  const selectorOf = (node?: AxeNode) =>
+    Array.isArray(node?.target) ? node.target.flat(Infinity).join(' > ') : typeof node?.target === 'string' ? node.target : 'unknown';
+  const selector = selectorOf(firstNode);
   const htmlSnippet = firstNode?.html || '';
   const nodeCount = axeViolation.nodes.length;
 
   const violation: Violation = {
-    id: uuidv4(),
+    id: randomUUID(),
     scanResultId,
     ruleId: axeViolation.id,
     wcagCriterion,
@@ -138,6 +140,9 @@ export function mapAxeViolation(
     userImpact: mapping?.userImpact || 'Users with disabilities may experience barriers accessing this component.',
     effort: mapping?.effort || 'Quick Fix (<15m)',
     wcagLevel: mapping?.wcagLevel || 'AA',
+    help: axeViolation.help,
+    tags: axeViolation.tags,
+    nodes: axeViolation.nodes.slice(0, MAX_NODES_PER_RULE).map((n) => ({ selector: selectorOf(n), html: (n.html || '').substring(0, 500) })),
   };
 
   return [violation];
@@ -178,6 +183,11 @@ export function getWcagTagsForTarget(
   // Include WCAG 2.2 specific tags
   if (wcagVersion === '2.2') {
     tags.push('wcag22aa');
+  }
+
+  // AAA criteria (e.g. enhanced contrast)
+  if (conformanceTarget === 'AAA') {
+    tags.push('wcag2aaa', 'wcag21aaa');
   }
 
   // Always include best practices

@@ -51,7 +51,7 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
   };
 
   return (
-    <div className="border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden mb-3.5 transition-all">
+    <div className="border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden mb-3.5 transition-all">
       {/* Header Button */}
       <button
         type="button"
@@ -60,7 +60,7 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
         aria-expanded={expanded}
       >
         <div className="flex items-center space-x-3.5 flex-grow pr-4 overflow-hidden">
-          <div className="flex-shrink-0 w-6 flex justify-center text-gray-400">
+          <div className="flex-shrink-0 w-6 flex justify-center text-slate-400">
             {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </div>
           <div className="flex-shrink-0">
@@ -69,7 +69,7 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
           <div className="font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded border border-slate-200 flex-shrink-0">
             {violation.ruleId}
           </div>
-          <div className="text-sm font-semibold text-gray-900 truncate">
+          <div className="text-sm font-semibold text-slate-900 truncate">
             {violation.wcagCriterionName || violation.description}
           </div>
         </div>
@@ -89,11 +89,11 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
 
       {/* Expanded Accordion Panel */}
       {expanded && (
-        <div className="border-t border-gray-200 bg-slate-50/60 p-5 space-y-4">
+        <div className="border-t border-slate-200 bg-slate-50/60 p-5 space-y-4">
           {/* Rule Description & Standards Meta */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
             <div>
-              <p className="text-sm text-gray-800 leading-relaxed font-medium">{violation.description}</p>
+              <p className="text-sm text-slate-800 leading-relaxed font-medium">{violation.description}</p>
               <div className="flex flex-wrap items-center gap-2 mt-2.5">
                 {violation.wcagCriterion && (
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
@@ -122,7 +122,7 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
           </div>
 
           {/* Tab Navigation */}
-          <div className="border-b border-gray-200">
+          <div className="border-b border-slate-200">
             <nav className="flex space-x-4" aria-label="Violation details tabs">
               <button
                 type="button"
@@ -166,7 +166,7 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
               <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <CheckCircle2 size={15} className="text-emerald-600" /> Remediation Recommendation
               </h5>
-              <p className="text-sm text-gray-700 leading-relaxed">
+              <p className="text-sm text-slate-700 leading-relaxed">
                 {violation.remediation || `Ensure elements satisfy WCAG ${violation.wcagCriterion} specifications.`}
               </p>
 
@@ -218,7 +218,7 @@ export const ViolationCard: React.FC<ViolationCardProps> = ({ violation }) => {
               <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Users size={15} className="text-primary-600" /> Real-World User Impact
               </h5>
-              <p className="text-sm text-gray-700 leading-relaxed">
+              <p className="text-sm text-slate-700 leading-relaxed">
                 {violation.userImpact ||
                   'Citizens with visual, motor, or cognitive impairments may face critical blockers when attempting to navigate or complete forms on this government service.'}
               </p>

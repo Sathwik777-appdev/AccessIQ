@@ -121,7 +121,7 @@
 | **Interactive Keyboard Focus Path Tracer** | ❌ (Static pass/fail) | ⚠️ (Basic icons) | ⚠️ (Manual tab test) | ❌ (Static) | **✅ Real-Time Visual Focus Line & Traps** |
 | **Automated Remediation (Instant Code Fixes)** | ❌ (Docs link only) | ❌ (Advisory only) | ⚠️ (Generic tips) | ❌ (Advisory only) | **✅ Palette Auto-Tuner & Git `.diff` Patches** |
 | **Zero-AI / 100% Deterministic Engine** | ✅ Yes | ✅ Yes | ✅ Yes | ✅ Yes | **✅ High-Speed Playwright + axe-core** |
-| **Operating Cost & Deployment Model** | Free (DevTools) | Free / Paid API | Expensive SaaS | Expensive SaaS | **✅ Zero API Cost / Self-Hostable Cloud Run** |
+| **Operating Cost & Deployment Model** | Free (DevTools) | Free / Paid API | Expensive SaaS | Expensive SaaS | **✅ Zero API Cost / Self-Hostable (Render + Supabase)** |
 | **Official Conformance Certificate with QR** | ❌ (None) | ❌ (None) | ❌ (None) | ⚠️ (Private PDF) | **✅ Print-Ready Certificate with Verify QR** |
 
 ---

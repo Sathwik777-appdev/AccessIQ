@@ -84,7 +84,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               type="button"
               onClick={() => removeToast(t.id)}
               aria-label="Dismiss notification"
-              className="text-gray-400 hover:text-gray-700 p-1 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="text-slate-400 hover:text-slate-700 p-1 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               <X size={14} />
             </button>

@@ -5,7 +5,7 @@ import path from 'path';
 import chalk from 'chalk';
 import { PrismaClient } from '@prisma/client';
 import { scanUrl } from './scan';
-import { ScanTarget, SiteType } from '@accessiq/types';
+import { SiteType } from '@accessiq/types';
 import { chromium, Browser } from 'playwright';
 
 interface TargetEntry {

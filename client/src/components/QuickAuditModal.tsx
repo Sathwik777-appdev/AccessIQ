@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Globe, Shield, Sparkles, Loader2, ArrowRight, X } from 'lucide-react';
 import { api } from '../services/api';
 import { useToast } from './Toast';
+import { getErrorMessage } from '../lib/sanitize-url';
 
 interface QuickAuditModalProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export const QuickAuditModal: React.FC<QuickAuditModalProps> = ({ isOpen, onClos
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
-    let timer: any;
+    let timer: ReturnType<typeof setInterval> | undefined;
     if (loading) {
       const startTime = Date.now();
       timer = setInterval(() => {
@@ -35,7 +36,9 @@ export const QuickAuditModal: React.FC<QuickAuditModalProps> = ({ isOpen, onClos
     } else {
       setElapsedSeconds(0);
     }
-    return () => clearInterval(timer);
+    return () => {
+      if (timer) clearInterval(timer);
+    };
   }, [loading]);
 
   // Handle escape key
@@ -70,8 +73,8 @@ export const QuickAuditModal: React.FC<QuickAuditModalProps> = ({ isOpen, onClos
       }
       onClose();
       navigate(`/sites/${res.targetId}`);
-    } catch (err: any) {
-      showToast(err.message || 'Audit failed. Check URL accessibility.', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Audit failed. Check URL accessibility.'), 'error');
     } finally {
       setLoading(false);
     }

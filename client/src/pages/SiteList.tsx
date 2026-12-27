@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Play, Loader2, Globe, Shield, ExternalLink, FileText, LayoutGrid, List } from 'lucide-react';
 import { api, ScanTarget } from '../services/api';
 import { useToast } from '../components/Toast';
-import { sanitizeUrl } from '../lib/sanitize-url';
+import { sanitizeUrl, getErrorMessage } from '../lib/sanitize-url';
 
 const MiniSparkline = ({ seed }: { seed: string }) => {
   const hash = seed.split('').reduce((acc, char) => char.charCodeAt(0) + ((acc << 5) - acc), 0);
@@ -146,8 +146,8 @@ export const SiteList: React.FC = () => {
       setNewSiteType('central-govt');
       showToast('New target successfully registered', 'success');
       fetchTargets();
-    } catch (err: any) {
-      setAddError(err.message || 'Failed to add target');
+    } catch (err: unknown) {
+      setAddError(getErrorMessage(err, 'Failed to add target'));
     }
   };
 
@@ -183,13 +183,13 @@ export const SiteList: React.FC = () => {
         }
       }, 2000);
       pollingIntervalsRef.current.add(interval);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setScanningIds((prev) => {
         const next = new Set(prev);
         next.delete(targetId);
         return next;
       });
-      showToast(err.message || 'Failed to trigger scan', 'error');
+      showToast(getErrorMessage(err, 'Failed to trigger scan'), 'error');
     }
   };
 
@@ -202,25 +202,23 @@ export const SiteList: React.FC = () => {
   }), [targets, search, typeFilter]);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-slate-200/80 animate-fade-up">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Globe className="h-6 w-6 text-primary-600" />
-            Monitored Web Properties
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Track and scan government services and public portals for WCAG 2.2 / GIGW 3.0 compliance.
+          <p className="page-eyebrow mb-2"><Globe size={13} aria-hidden="true" /> Portfolio</p>
+          <h1 className="page-title">Monitored portals</h1>
+          <p className="page-subtitle">
+            Track and scan public services for WCAG 2.2 AA and GIGW 3.0 compliance. {targets.length > 0 && `${targets.length} portals in your portfolio.`}
           </p>
         </div>
         <div>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+            className="btn-primary"
           >
-            <Plus size={16} className="mr-2" />
-            Add Target
+            <Plus size={16} />
+            Add portal
           </button>
         </div>
       </div>
@@ -230,14 +228,14 @@ export const SiteList: React.FC = () => {
         <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
             <div
-              className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
               onClick={() => setShowAddModal(false)}
             ></div>
 
-            <div className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
+            <div className="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-elevated transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
               <form onSubmit={handleAddSite} className="space-y-4">
                 <div className="flex items-center justify-between border-b pb-3">
-                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                     <Shield className="h-5 w-5 text-primary-600" /> Add Website to Track
                   </h3>
                   <button
@@ -257,7 +255,7 @@ export const SiteList: React.FC = () => {
                 )}
 
                 <div>
-                  <label htmlFor="siteName" className="block text-sm font-medium text-gray-700">
+                  <label htmlFor="siteName" className="block text-sm font-medium text-slate-700">
                     Portal Name
                   </label>
                   <input
@@ -265,14 +263,14 @@ export const SiteList: React.FC = () => {
                     id="siteName"
                     required
                     placeholder="e.g. National Portal of India"
-                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm focus:ring-primary-500 focus:border-primary-500"
+                    className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm text-sm focus:ring-primary-500 focus:border-primary-500"
                     value={newSiteName}
                     onChange={(e) => setNewSiteName(e.target.value)}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="url" className="block text-sm font-medium text-gray-700">
+                  <label htmlFor="url" className="block text-sm font-medium text-slate-700">
                     Target URL
                   </label>
                   <input
@@ -280,7 +278,7 @@ export const SiteList: React.FC = () => {
                     id="url"
                     required
                     placeholder="https://india.gov.in"
-                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm focus:ring-primary-500 focus:border-primary-500"
+                    className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm text-sm focus:ring-primary-500 focus:border-primary-500"
                     value={newUrl}
                     onChange={(e) => setNewUrl(e.target.value)}
                   />
@@ -288,12 +286,12 @@ export const SiteList: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="siteType" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="siteType" className="block text-sm font-medium text-slate-700">
                       Entity Classification
                     </label>
                     <select
                       id="siteType"
-                      className="mt-1 block w-full px-3 py-2 border border-gray-300 bg-white rounded-md shadow-sm text-sm focus:ring-primary-500"
+                      className="mt-1 block w-full px-3 py-2 border border-slate-300 bg-white rounded-md shadow-sm text-sm focus:ring-primary-500"
                       value={newSiteType}
                       onChange={(e) => setNewSiteType(e.target.value)}
                     >
@@ -307,13 +305,13 @@ export const SiteList: React.FC = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="country" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="country" className="block text-sm font-medium text-slate-700">
                       Country / Jurisdiction
                     </label>
                     <input
                       type="text"
                       id="country"
-                      className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm focus:ring-primary-500"
+                      className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm text-sm focus:ring-primary-500"
                       value={newCountry}
                       onChange={(e) => setNewCountry(e.target.value)}
                     />
@@ -324,7 +322,7 @@ export const SiteList: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAddModal(false)}
-                    className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                    className="px-4 py-2 border border-slate-300 rounded-md text-sm font-medium text-slate-700 bg-white hover:bg-slate-50"
                   >
                     Cancel
                   </button>
@@ -435,7 +433,7 @@ export const SiteList: React.FC = () => {
             filteredTargets.map((target) => {
               const typeInfo = SITE_TYPE_LABELS[target.siteType] || {
                 label: target.siteType,
-                color: 'bg-gray-100 text-gray-700 border-gray-200',
+                color: 'bg-slate-100 text-slate-700 border-slate-200',
               };
               const passRate = target.lastScanPassRate ?? null;
               const isScanning = scanningIds.has(target.id);
@@ -444,7 +442,7 @@ export const SiteList: React.FC = () => {
                 <div key={target.id} className="bg-white/80 backdrop-blur-xl rounded-2xl border border-slate-200 p-5 hover:shadow-xl transition-all duration-300 flex flex-col h-full group">
                   <div className="flex justify-between items-start mb-3">
                     <div className="flex-1 min-w-0 pr-2">
-                      <h3 className="font-bold text-gray-900 text-lg truncate group-hover:text-primary-600 transition-colors" title={target.siteName}>
+                      <h3 className="font-bold text-slate-900 text-lg truncate group-hover:text-primary-600 transition-colors" title={target.siteName}>
                         {target.siteName}
                       </h3>
                       <a href={sanitizeUrl(target.url)} target="_blank" rel="noopener noreferrer" className="text-xs text-slate-500 hover:text-primary-600 inline-flex items-center gap-1 mt-1 truncate max-w-full">
@@ -546,7 +544,7 @@ export const SiteList: React.FC = () => {
                 filteredTargets.map((target) => {
                   const typeInfo = SITE_TYPE_LABELS[target.siteType] || {
                     label: target.siteType,
-                    color: 'bg-gray-100 text-gray-700 border-gray-200',
+                    color: 'bg-slate-100 text-slate-700 border-slate-200',
                   };
                   const passRate = target.lastScanPassRate ?? null;
                   const isScanning = scanningIds.has(target.id);
@@ -555,7 +553,7 @@ export const SiteList: React.FC = () => {
                   return (
                     <tr
                       key={target.id}
-                      className="hover:bg-gray-50 cursor-pointer transition-colors"
+                      className="hover:bg-slate-50 cursor-pointer transition-colors"
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('.action-control')) return;
                         navigate(`/sites/${target.id}`);
@@ -565,7 +563,7 @@ export const SiteList: React.FC = () => {
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-gray-900 text-sm">{target.siteName}</span>
+                            <span className="font-semibold text-slate-900 text-sm">{target.siteName}</span>
                             <span
                               className={`px-2 py-0.5 text-xs font-medium rounded-full border ${typeInfo.color}`}
                             >
@@ -576,7 +574,7 @@ export const SiteList: React.FC = () => {
                             href={sanitizeUrl(target.url)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="action-control text-xs font-mono text-gray-500 hover:text-primary-600 inline-flex items-center gap-1 mt-0.5"
+                            className="action-control text-xs font-mono text-slate-500 hover:text-primary-600 inline-flex items-center gap-1 mt-0.5"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {target.url} <ExternalLink size={10} />
@@ -609,7 +607,7 @@ export const SiteList: React.FC = () => {
                       <td className="px-6 py-4 whitespace-nowrap">
                         {target.lastScanTotalViolations !== null && target.lastScanTotalViolations !== undefined ? (
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-gray-900 w-6">
+                            <span className="text-sm font-bold text-slate-900 w-6">
                               {target.lastScanTotalViolations}
                             </span>
                             {sev ? (
@@ -653,7 +651,7 @@ export const SiteList: React.FC = () => {
                         )}
                         <button
                           type="button"
-                          className="action-control inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-semibold rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
+                          className="action-control inline-flex items-center px-3 py-1.5 border border-slate-300 shadow-sm text-xs font-semibold rounded-md text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
                           onClick={() => handleScan(target.id)}
                           disabled={isScanning}
                         >

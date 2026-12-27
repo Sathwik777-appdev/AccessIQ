@@ -64,23 +64,20 @@ export const BenchmarkWidget: React.FC<BenchmarkWidgetProps> = ({
   ];
 
   return (
-    <div className="glass-card rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between">
-      {/* Ambient background decoration */}
-      <div className="absolute -top-12 -right-12 w-40 h-40 bg-gradient-to-br from-primary-400/10 to-teal-400/10 rounded-full blur-2xl pointer-events-none" />
-
+    <div className="glass-card rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between gap-5">
       <div>
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
-              <Target size={16} />
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center flex-shrink-0">
+              <Target size={17} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 leading-tight">Accessibility Benchmark</h2>
+              <h2 className="text-base font-bold text-slate-900 leading-tight">Accessibility Benchmark</h2>
               <p className="text-xs text-slate-500">Comparative standing against WebAIM global standards</p>
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-slate-100/90 border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center gap-1">
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-700 flex items-center gap-1 flex-shrink-0">
             <Award size={12} className="text-amber-600" /> WebAIM 2024
           </span>
         </div>
@@ -134,37 +131,33 @@ export const BenchmarkWidget: React.FC<BenchmarkWidgetProps> = ({
         </div>
 
         {/* 3 Comparative Meter Bars */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Your Portals */}
-          <div className="p-3 rounded-xl bg-white/70 border border-slate-200/80 shadow-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
             <div className="flex justify-between items-center text-xs mb-2">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-900">Your Monitored Portals</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200/80">
                   Fleet
                 </span>
               </div>
-              <div className="flex items-baseline gap-1">
+              <div className="flex items-baseline gap-1 tabular-nums">
                 <span className="text-sm font-extrabold text-emerald-700">{yourAverage.toFixed(1)}</span>
-                <span className="text-[10px] font-semibold text-slate-600">issues / site</span>
+                <span className="text-[10px] font-medium text-slate-500">issues / site</span>
               </div>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-3 p-0.5 border border-slate-200/60 overflow-hidden relative">
+            <div className="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-700 shadow-sm relative ${
-                  isGood
-                    ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400'
-                    : 'bg-gradient-to-r from-rose-500 to-pink-500'
+                className={`h-full rounded-full transition-all duration-700 ${
+                  isGood ? 'bg-emerald-500' : 'bg-rose-500'
                 }`}
                 style={{ width: getWidth(yourAverage) }}
-              >
-                <div className="absolute right-0.5 top-0 bottom-0 w-1.5 bg-white/90 rounded-full shadow-xs" />
-              </div>
+              />
             </div>
           </div>
 
           {/* WebAIM Gov't Average */}
-          <div className="p-3 rounded-xl bg-white/50 border border-slate-200/60 shadow-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
             <div className="flex justify-between items-center text-xs mb-2">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-800">WebAIM Gov't Average</span>
@@ -172,36 +165,36 @@ export const BenchmarkWidget: React.FC<BenchmarkWidgetProps> = ({
                   National Benchmark
                 </span>
               </div>
-              <div className="flex items-baseline gap-1">
+              <div className="flex items-baseline gap-1 tabular-nums">
                 <span className="text-xs font-bold text-slate-800">{govAverage.toFixed(1)}</span>
-                <span className="text-[10px] font-medium text-slate-600">issues / site</span>
+                <span className="text-[10px] font-medium text-slate-500">issues / site</span>
               </div>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200/50">
+            <div className="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
               <div
-                className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-700 opacity-85"
+                className="bg-blue-500 h-full rounded-full transition-all duration-700"
                 style={{ width: getWidth(govAverage) }}
               />
             </div>
           </div>
 
           {/* WebAIM Million Overall Average */}
-          <div className="p-3 rounded-xl bg-white/40 border border-slate-200/50 shadow-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
             <div className="flex justify-between items-center text-xs mb-2">
               <div className="flex items-center gap-2">
                 <span className="font-medium text-slate-700">WebAIM Million (All Sectors)</span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/70 text-slate-700">
                   Global Baseline
                 </span>
               </div>
-              <div className="flex items-baseline gap-1">
+              <div className="flex items-baseline gap-1 tabular-nums">
                 <span className="text-xs font-bold text-slate-700">{overallAverage.toFixed(1)}</span>
-                <span className="text-[10px] font-medium text-slate-600">issues / site</span>
+                <span className="text-[10px] font-medium text-slate-500">issues / site</span>
               </div>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200/40">
+            <div className="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
               <div
-                className="bg-gradient-to-r from-slate-400 to-slate-500 h-full rounded-full transition-all duration-700 opacity-75"
+                className="bg-slate-400 h-full rounded-full transition-all duration-700"
                 style={{ width: getWidth(overallAverage) }}
               />
             </div>
@@ -210,7 +203,7 @@ export const BenchmarkWidget: React.FC<BenchmarkWidgetProps> = ({
       </div>
 
       {/* WebAIM Million Failure Intelligence Micro-Grid */}
-      <div className="mt-5 pt-4 border-t border-slate-200/70">
+      <div className="pt-4 border-t border-slate-100">
         <div className="flex items-center justify-between mb-2.5">
           <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
             WebAIM Top Failure Factors

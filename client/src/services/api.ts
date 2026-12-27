@@ -1,4 +1,5 @@
 import { ViolationData } from '../components/ViolationCard';
+import { getAccessToken } from '../lib/supabase';
 import type { KeyboardAuditReport, DomainCrawlReport, PaletteTunerReport, IndicLanguageReport } from '@accessiq/types';
 export type { KeyboardAuditReport, DomainCrawlReport, PaletteTunerReport, IndicLanguageReport };
 
@@ -140,24 +141,48 @@ export interface ComparisonResult {
   }>;
 }
 
-const API_BASE = (import.meta as any).env?.VITE_API_URL || 'https://accessiqserver-production.up.railway.app/api';
+export interface AuthUser {
+  email: string;
+}
+
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_BASE = rawApiUrl
+  ? rawApiUrl.replace(/\/+$/, '').endsWith('/api')
+    ? rawApiUrl.replace(/\/+$/, '')
+    : `${rawApiUrl.replace(/\/+$/, '')}/api`
+  : '/api';
+
+type UnauthorizedHandler = () => void;
+const unauthorizedListeners = new Set<UnauthorizedHandler>();
+
+export function onUnauthorized(listener: UnauthorizedHandler): () => void {
+  unauthorizedListeners.add(listener);
+  return () => unauthorizedListeners.delete(listener);
+}
+
+export { API_BASE };
 
 async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
+  const token = await getAccessToken();
   const res = await fetch(`${API_BASE}${url}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   });
   if (!res.ok) {
+    if (res.status === 401 && token) {
+      unauthorizedListeners.forEach((fn) => fn());
+    }
     let message = 'An error occurred';
     try {
       const err = await res.json();
       message = err.error || message;
     } catch (err: unknown) {
       if (err instanceof Error) {
-        // ignore or handle
+        // ignore parse errors on non-JSON responses
       }
     }
     throw new Error(message);
@@ -166,6 +191,12 @@ async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  subscribeNewsletter: (email: string, source: 'footer' | 'login' | 'dashboard' = 'footer', company = '') =>
+    fetchJSON<{ subscribed: boolean; alreadySubscribed: boolean }>('/newsletter/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({ email, source, company }),
+    }),
+
   fetchTargets: () => fetchJSON<ScanTarget[]>('/targets'),
 
   fetchTarget: (id: string) => fetchJSON<ScanTargetDetail>(`/targets/${id}`),
@@ -193,7 +224,16 @@ export const api = {
     fetchJSON<ComparisonResult>(`/scans/${beforeId}/compare/${afterId}`),
 
   fetchDashboardSummary: async (): Promise<DashboardSummary> => {
-    const raw = await fetchJSON<any>('/dashboard/summary');
+    interface RawDashboardSummary {
+      totalSites?: number;
+      avgViolationsPerSite?: number;
+      overallPassRate?: number;
+      trendDirection?: 'improving' | 'declining' | 'stable';
+      trendPercentage?: number;
+      violationsByPrinciple?: Record<string, number>;
+      siteRankings?: DashboardSummary['siteRankings'];
+    }
+    const raw = await fetchJSON<RawDashboardSummary>('/dashboard/summary');
     const principleColors: Record<string, string> = {
       Perceivable: '#2563eb', // Blue
       Operable: '#059669', // Emerald
@@ -220,7 +260,18 @@ export const api = {
   },
 
   fetchBenchmark: async (): Promise<BenchmarkData> => {
-    const raw = await fetchJSON<any>('/dashboard/benchmark');
+    interface RawBenchmarkResponse {
+      ourMetrics?: { avgErrorsPerPage?: number };
+      webAimBenchmark?: {
+        govtAvgErrorsPerPage?: number;
+        avgErrorsPerPage?: number;
+        pctLowContrastText?: number;
+        pctMissingAltText?: number;
+        pctEmptyLinks?: number;
+        pctMissingFormLabels?: number;
+      };
+    }
+    const raw = await fetchJSON<RawBenchmarkResponse>('/dashboard/benchmark');
     return {
       yourAverage: raw.ourMetrics?.avgErrorsPerPage || 0,
       govAverage: raw.webAimBenchmark?.govtAvgErrorsPerPage || 37.2,
