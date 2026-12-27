@@ -17,6 +17,7 @@ import { TransitionRoutes } from './site/components/TransitionRoutes';
 
 // Authenticated application — split so visitors never download charts or 3D
 const Login = lazy(() => import('./pages/Login'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Layout = lazy(() => import('./components/Layout'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SiteList = lazy(() => import('./pages/SiteList'));
@@ -69,6 +70,7 @@ function App() {
               </Route>
 
               <Route path="/login" element={<Login />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
               {/* Workspace (sample data until the crawler service is connected) */}
               <Route path="/app" element={<AppShell />}>

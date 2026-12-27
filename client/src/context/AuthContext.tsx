@@ -11,6 +11,10 @@ interface AuthContextValue {
   /** Creates an account. needsConfirmation is true when Supabase sent a confirmation email first. */
   signUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
   logout: () => Promise<void>;
+  /** Emails a link that opens /reset-password signed in, so a new password can be set. */
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** Sets a new password for the signed-in account (also used after a reset link). */
+  updatePassword: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -65,13 +69,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { needsConfirmation: !data.session };
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const { error } = await (
+      await getAuth()
+    ).resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    if (error) throw new Error(error.message);
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    const { error } = await (await getAuth()).updateUser({ password });
+    if (error) throw new Error(error.message);
+  }, []);
+
   const logout = useCallback(async () => {
     if (authConfigured) await (await getAuth()).signOut();
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signUp, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, signUp, logout, requestPasswordReset, updatePassword }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -15,6 +15,20 @@ export const authConfigured = Boolean(url && key);
 export const AUTH_NOT_CONFIGURED =
   'Sign-in isn’t configured for this deployment (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are missing).';
 
+/*
+ * Supabase sends people back from email links with the result in the URL hash: a session on
+ * success, or error_description when the link is invalid or expired. The auth client clears the
+ * hash while it starts up, so read it now, when this module first loads with the app.
+ */
+const initialHash = typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '');
+
+/** The error Supabase put in the URL of the email link that opened this page, if any. */
+export function authLinkError(): string | null {
+  const params = new URLSearchParams(initialHash);
+  const description = params.get('error_description') ?? params.get('error');
+  return description ? description.replace(/\+/g, ' ') : null;
+}
+
 let client: Promise<GoTrueClient> | null = null;
 
 /** The shared auth client, created on first use. Rejects when auth isn't configured. */
