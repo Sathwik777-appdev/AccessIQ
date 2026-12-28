@@ -7,10 +7,12 @@ interface ScanFormProps {
   size?: 'hero' | 'compact';
   initialUrl?: string;
   autoFocus?: boolean;
+  /** Accessible name of the form; give each form on a page its own. */
+  label?: string;
 }
 
 /** The product's primary action: paste a link, start a scan at /scan?url=… */
-export const ScanForm: React.FC<ScanFormProps> = ({ size = 'hero', initialUrl = '', autoFocus = false }) => {
+export const ScanForm: React.FC<ScanFormProps> = ({ size = 'hero', initialUrl = '', autoFocus = false, label = 'Scan a website for accessibility issues' }) => {
   const id = useId();
   const navigate = useNavigate();
   const [value, setValue] = useState(initialUrl);
@@ -29,7 +31,7 @@ export const ScanForm: React.FC<ScanFormProps> = ({ size = 'hero', initialUrl = 
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate role="search" aria-label="Scan a website for accessibility issues">
+    <form onSubmit={onSubmit} noValidate role="search" aria-label={label}>
       <label htmlFor={id} className={hero ? 'meta-label' : 'sr-only'}>
         Website link
       </label>

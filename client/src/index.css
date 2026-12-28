@@ -188,15 +188,15 @@
   --paper-2: 255 255 255;
   --ink: 10 22 52;
   --ink-2: 55 70 102;
-  --ink-3: 88 102 132;
+  --ink-3: 70 81 105; /* was 88 102 132; now ≥7:1 (AAA) on paper */
   --veil: 10 22 52;
-  --signal: 29 84 240;
+  --signal: 23 68 194; /* was 29 84 240 */
   --signal-deep: 18 60 196;
   --signal-solid: 37 99 255;
-  --aqua: 8 112 196;
-  --violet: 91 75 219;
-  --fail: 200 30 74;
-  --pass: 11 122 83;
+  --aqua: 6 82 144; /* was 8 112 196 */
+  --violet: 75 61 180; /* was 91 75 219 */
+  --fail: 157 24 58; /* was 200 30 74 */
+  --pass: 8 92 63; /* was 11 122 83 */
   --sev-critical: 194 24 91;
   --sev-serious: 245 132 31;
   --sev-moderate: 107 122 0;
