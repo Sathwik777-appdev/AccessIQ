@@ -53,7 +53,7 @@ function normalise(hex: string): string {
 
 /** Working WCAG 2.x contrast checker using the same formula as the scanner. */
 export const ContrastChecker: React.FC = () => {
-  const [foreground, setForeground] = useState('#A0A7B1');
+  const [foreground, setForeground] = useState('#374666');
   const [background, setBackground] = useState('#FFFFFF');
   const ratio = contrastRatio(foreground, background);
 

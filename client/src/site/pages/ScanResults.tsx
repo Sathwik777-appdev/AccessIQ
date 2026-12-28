@@ -126,7 +126,7 @@ export const ScanResults: React.FC = () => {
           </a>
         </div>
         <div className="w-full lg:w-[28rem]">
-          <ScanForm size="compact" key={url} />
+          <ScanForm size="compact" key={url} label="Scan another website" />
         </div>
       </div>
 

@@ -278,7 +278,7 @@ export const Home: React.FC = () => {
             What would your website <span className="text-gradient">score right now?</span>
           </h2>
           <div className="relative mt-10 max-w-3xl">
-            <ScanForm />
+            <ScanForm label="Check your website score" />
           </div>
         </Reveal>
       </section>
